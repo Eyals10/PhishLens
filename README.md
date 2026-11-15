@@ -27,7 +27,7 @@ A Gmail add-on that checks every email you open and tells you, in plain words, w
 - **Explains every score:** plain-language reasons, no black box.
 - **Catches hidden tricks:** look-alike letters, fake link text, disguised file names.
 - **Knows known threats:** every link is checked against Google Safe Browsing's live list of phishing sites.
-- **Secure by design:** only this add-on can call the server, and nothing is stored.
+- **Secure by design:** only this add-on can call the server, each user is rate-limited, and no email content is stored.
 - **Tested against bypasses:** 105 automated tests plus real phishing-style emails in Gmail.
 - **Easy to read:** animated risk gauge, icons and clear advice.
 - **Fast:** gauges are drawn in advance and one server stays awake, so the card doesn't wait.
@@ -49,6 +49,7 @@ A Gmail add-on that checks every email you open and tells you, in plain words, w
    ▼
  BACKEND    Python + FastAPI on Cloud Run (backend/)
    │        1. Verify token    only this add-on may call it
+   │           Rate limit      at most 30 emails a minute per user
    │        2. Run checks      auth · identity · links · attachments
    │                           links also checked with Google Safe Browsing
    │        3. Score           group caps → total → verdict → top 3 reasons
@@ -159,7 +160,7 @@ The card lists the **top 3 reasons**. "All findings" (folded) shows every signal
 - **Rate limit per user.** Even with a valid token, each user can have at most 30 emails checked per minute;
   more get "try again in a minute", so one account can't flood the server for everyone. For this the server
   keeps, in memory only, each user's Google account ID and the times of their last minute of requests.
-- **Nothing is stored.** Email data is sent over HTTPS, scored in memory and never logged or saved.
+- **No email content is stored.** Email data is sent over HTTPS, scored in memory and never logged or saved.
 - **Links sent to Google without private parts.** Safe Browsing gets each link without what follows
   `?` or `#` (password-reset tokens, tracking IDs). Its API key lives in Secret Manager, never in code or logs.
   If Google is slow or down, only that one check is skipped.
@@ -186,6 +187,9 @@ Rule-based checks are fast and explainable, but they have honest limits:
 - **Some link-tracking and security services** (e.g. Outlook Safe Links, Proofpoint) aren't
   recognized yet, which can cause a small "link goes elsewhere" false alarm.
 - **Point values are informed judgment,** not trained on data.
+- **The rate limit is per server.** Each server keeps its own counts, so with 2 servers a user can get
+  up to 60 a minute, and a restart resets the counts. Floods with fake tokens have no user to count:
+  they're rejected, but still cost the server time.
 
 <br>
 <br>
@@ -309,7 +313,7 @@ All links point to reserved `.example` domains, so they lead nowhere.
 
 ```
 backend/
-  main.py            web server: token check, /analyze, /gauge/{score}.gif, /health
+  main.py            web server: token check, rate limit, /analyze, /gauge/{score}.gif, /health
   signals.py         the four groups of checks; each returns signals
   scoring.py         group caps, override, verdict, top 3 reasons
   domains.py         domain helpers: registrable domain, punycode, disguise undoing, typo distance
