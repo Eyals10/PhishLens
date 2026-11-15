@@ -1,33 +1,62 @@
-"""Send yourself the PhishLens demo emails (Safe, Suspicious, Malicious) from a second Gmail account.
+"""Send yourself the PhishLens demo emails (one Safe, six phishing) from a second Gmail account.
 
 Usage:
     python tools/send_test_emails.py --sender other.account@gmail.com --to you@gmail.com
-    python tools/send_test_emails.py --dry-run          # just list what would be sent
+    python tools/send_test_emails.py --dry-run          # score each email locally, send nothing
 
 The app password is asked for when the script runs and is never stored. Create one at
 https://myaccount.google.com/apppasswords (needs 2-Step Verification) and delete it afterwards.
-Every link points to a reserved ".example" domain or a documentation-only IP, so nothing leads anywhere.
+Links lead nowhere: ".example" domains, a documentation-only IP, a t.co code nobody can claim, and
+Google's own harmless test page for Safe Browsing (Gmail may warn about that email or put it in Spam).
+Authentication flags (SPF/DKIM/DMARC) can't be shown: mail sent through Gmail always passes them.
 """
 import argparse
 import getpass
 import smtplib
+import sys
 from email.message import EmailMessage
-
-PAYPAL_HTML = """\
-<p>Dear customer,</p>
-<p>We noticed unusual activity and have <b>limited your account</b>.
-Please verify your details within 24 hours or your account will be closed.</p>
-<p><a href="https://paypa1-secure.example/login">www.paypal.com</a></p>
-<p>If the link doesn't open, use our <a href="http://192.0.2.10/verify">backup page</a>.</p>
-<p>PayPal Security Team</p>
-"""
+from pathlib import Path
+from types import SimpleNamespace
 
 MICROSOFT_HTML = """\
 <p>Hello,</p>
-<p>We detected a sign-in to your Microsoft account from a new device.</p>
-<p>If this was you, you can ignore this message. If not, please review your recent activity:</p>
-<p><a href="https://rnicrosoft-login.example/activity">Review recent activity</a></p>
+<p>The password for your Microsoft account expires <b>today</b>. To keep using Outlook and Teams
+without interruption, confirm your current password:</p>
+<p><a href="https://rnicrosoft-login.example/keep-password">Keep my current password</a></p>
 <p>Thanks,<br>The Microsoft account team</p>
+"""
+
+DHL_HTML = """\
+<p>Dear customer,</p>
+<p>Your package could not be delivered because a customs fee of 1.99 USD is unpaid.
+It will be returned to the sender in 48 hours.</p>
+<p>Pay and reschedule at <a href="http://3221226028/redelivery">dhl.com/track</a></p>
+<p>Or track it here: <a href="https://t.co/PhishLensX">Track my package</a></p>
+<p>DHL Express</p>
+"""
+
+APPLE_HTML = """\
+<p>Your Apple ID has been locked for security reasons after several failed sign-in attempts.</p>
+<p><a href="https://xn--pple-43d.example/unlock">Unlock my Apple ID</a></p>
+<p>If you don't unlock it within 24 hours, your account will be permanently disabled.</p>
+<p>Apple Support</p>
+"""
+
+_PRODUCTS = " · ".join(f'<a href="https://store-{chr(97 + i // 26)}{chr(97 + i % 26)}.example/item">Deal {i + 1}</a>'
+                       for i in range(55))  # 55 different sites, the padding that hides a bad link
+AMAZON_HTML = f"""\
+<p>Hello,</p>
+<p>We couldn't process the payment for your recent order, so it is on hold.
+Please update your payment details:</p>
+<p><a href="https://order-help.example/update">amazon.com/your-orders</a></p>
+<p>Recommended for you:<br>{_PRODUCTS}</p>
+<p>Amazon.com Customer Service</p>
+"""
+
+DOCUSIGN_HTML = """\
+<p>You have received a document to review and sign: <b>Contract_2026.pdf</b></p>
+<p><a href="http://testsafebrowsing.appspot.com/s/phishing.html">Review document</a></p>
+<p>DocuSign Electronic Signature Service</p>
 """
 
 # What each email contains, and the card PhishLens should show for it.
@@ -35,12 +64,22 @@ EMAILS = [
     {"expect": "Safe 0", "name": "", "subject": "Lunch tomorrow?",
      "text": "Hi! Are we still on for lunch tomorrow at 12?"},
     {"expect": "Suspicious 50", "name": "Microsoft Account Team",
-     "subject": "New sign-in to your Microsoft account", "html": MICROSOFT_HTML},
-    {"expect": "Malicious 85", "name": "PayPal Security", "reply_to": "support@paypal-help.example",
-     "subject": "Action required: your account has been limited", "html": PAYPAL_HTML},
-    {"expect": "Malicious 100", "name": "PayPal Security", "reply_to": "support@paypal-help.example",
-     "subject": "Your invoice is attached", "html": PAYPAL_HTML,
-     "attachment": ("invoice.pdf.html", b"<p>Harmless test file.</p>")},
+     "subject": "Your Microsoft password expires today", "html": MICROSOFT_HTML},
+    {"expect": "Suspicious 45", "name": "Delivery Notice",
+     "subject": "Your package is on hold", "html": DHL_HTML},
+    {"expect": "Suspicious 65", "name": "Apple Support",
+     "subject": "Your Apple ID has been locked", "html": APPLE_HTML},
+    {"expect": "Malicious 85", "name": "Amazon.com", "reply_to": "orders@amazon-help.example",
+     "subject": "Problem with your order", "html": AMAZON_HTML},
+    {"expect": "Malicious 100", "name": "DocuSign",
+     "subject": "Document waiting for your signature", "html": DOCUSIGN_HTML},
+    {"expect": "Malicious 100", "name": "HR Department", "subject": "Updated payroll for Q4",
+     "text": "Hi,\n\nPlease review the attached payroll update and bonus sheet before Friday.\n\nHR",
+     "attachments": [
+         # The hidden right-to-left character makes "Payroll_<RLO>fdp.html" display as "Payroll_lmth.pdf".
+         ("Payroll_\u202Efdp.html", "text", "html", b"<p>Harmless test file.</p>"),
+         ("Bonus_Q4.xlsm", "application", "vnd.ms-excel.sheet.macroEnabled.12", b"Harmless test file."),
+     ]},
 ]
 
 
@@ -54,23 +93,44 @@ def build(spec: dict, sender: str, to: str) -> EmailMessage:
     msg.set_content(spec.get("text", "This email needs an HTML viewer."))
     if "html" in spec:
         msg.add_alternative(spec["html"], subtype="html")
-    if "attachment" in spec:
-        filename, data = spec["attachment"]
-        msg.add_attachment(data, maintype="text", subtype="html", filename=filename)
+    for filename, maintype, subtype, data in spec.get("attachments", []):
+        msg.add_attachment(data, maintype=maintype, subtype=subtype, filename=filename)
     return msg
+
+
+def local_score(spec: dict) -> str:
+    """Score the email with the real backend code, the way the add-on would send it from Gmail."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
+    import scoring
+    import signals
+    # No Safe Browsing key here: pretend Google lists its own test page, as the live API does.
+    signals.known_bad = lambda urls: {u: "phishing" for u in urls if "testsafebrowsing.appspot.com" in u}
+    req = SimpleNamespace(
+        sender=f"{spec['name']} <demo.sender@gmail.com>" if spec["name"] else "demo.sender@gmail.com",
+        reply_to=spec.get("reply_to", ""),
+        auth_results="mx.google.com; dkim=pass; spf=pass; dmarc=pass",  # Gmail-to-Gmail always passes
+        html_body=spec.get("html", spec.get("text", "")),
+        attachments=[a[0] for a in spec.get("attachments", [])],
+    )
+    result = scoring.score_email(req)
+    return f"{result['verdict']} {result['score']}"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--sender", help="the second Gmail account that sends the emails")
     parser.add_argument("--to", help="your Gmail address, where PhishLens is installed")
-    parser.add_argument("--dry-run", action="store_true", help="list the emails without sending")
+    parser.add_argument("--dry-run", action="store_true", help="score each email locally without sending")
     args = parser.parse_args()
 
     if args.dry_run:
+        wrong = 0
         for spec in EMAILS:
-            print(f"{spec['expect']:<14} {spec['subject']}")
-        return
+            got = local_score(spec)
+            ok = got == spec["expect"]
+            wrong += not ok
+            print(f"{'ok ' if ok else 'BAD'} expect {spec['expect']:<14} got {got:<14} {spec['subject']}")
+        sys.exit(1 if wrong else 0)
     if not (args.sender and args.to):
         parser.error("--sender and --to are required (or use --dry-run)")
 

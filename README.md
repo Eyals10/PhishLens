@@ -295,12 +295,23 @@ cd ../addon
 
 ### 5. Send yourself the demo emails
 
-`tools/send_test_emails.py` sends four harmless test emails from a second Gmail account, one for
-each result: **Safe 0**, **Suspicious 50**, **Malicious 85** and **Malicious 100**. Each subject says
-what PhishLens should show.
+`tools/send_test_emails.py` sends seven harmless test emails from a second Gmail account: one safe
+email and six phishing ones, each built to raise different flags. Each subject says what PhishLens should show.
+
+| Email | Tricks it shows | Expected |
+|---|---|:---:|
+| Lunch tomorrow? | nothing, a normal email | Safe 0 |
+| Microsoft password expires | brand name from a Gmail address, lookalike link (`rnicrosoft`) | Suspicious 50 |
+| DHL package on hold | link text vs. real address, IP written as one number, URL shortener | Suspicious 45 |
+| Apple ID locked | brand name, lookalike link in foreign letters (punycode) | Suspicious 65 |
+| Amazon order problem | brand name, Reply-To elsewhere, fake link text, 55 sites of padding | Malicious 85 |
+| DocuSign document | link on Google's phishing list (Google's own test page) | Malicious 100 |
+| Payroll for Q4 | file name hiding `.html` behind a right-to-left character, macro file | Malicious 100 |
+
+Authentication flags can't be shown this way: mail sent through Gmail always passes SPF, DKIM and DMARC.
 
 ```bash
-python tools/send_test_emails.py --dry-run     # list them first
+python tools/send_test_emails.py --dry-run     # score each one locally first, send nothing
 python tools/send_test_emails.py --sender other.account@gmail.com --to you@gmail.com
 ```
 
@@ -328,7 +339,7 @@ addon/
   Code.js            collects the email, calls the backend, builds the card
   appsscript.json    add-on manifest: permissions, trigger, allowed URL
 tools/
-  send_test_emails.py  sends the four demo emails
+  send_test_emails.py  sends the seven demo emails
 .github/workflows/   runs the tests on every push
 docs/                logo and the screenshots above
 ```
