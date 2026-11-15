@@ -20,7 +20,7 @@ TRACKERS = {"sendgrid.net", "list-manage.com", "mandrillapp.com", "rs6.net",
 _COMMON_TLDS = {"com", "net", "org", "io", "co", "il", "uk", "us", "de", "fr", "ru", "cn",
                 "info", "biz", "gov", "edu", "me", "app", "xyz"}
 _URLISH = re.compile(r"(?:https?://)?(?:www\.)?((?:[a-z0-9-]+\.)+[a-z]{2,})")
-_BARE_URL = re.compile(r"https?://[^\s<>\"']+")
+_BARE_URL = re.compile(r"(?:https?://|\bwww\.)[^\s<>\"']+", re.IGNORECASE)
 
 
 class _LinkParser(HTMLParser):
@@ -35,14 +35,15 @@ class _LinkParser(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag == "a":
             self._finish()  # browsers close an open link when the next one starts
-            self._href = dict(attrs).get("href") or ""
+            # A second href is ignored by browsers, so take the first one (dict() would keep the last).
+            self._href = next((value for name, value in attrs if name == "href"), None) or ""
             self._text = []
 
     def handle_data(self, data):
         if self._href is not None:
             self._text.append(data)
-        else:  # Gmail makes typed-out addresses clickable, so they count as links too
-            self.links.extend((url, url) for url in _BARE_URL.findall(data))
+        else:  # Gmail makes typed-out addresses clickable (also "www.x.com"), so they count as links too
+            self.links.extend((url if "://" in url else "http://" + url, url) for url in _BARE_URL.findall(data))
 
     def handle_endtag(self, tag):
         if tag == "a":
@@ -54,7 +55,10 @@ class _LinkParser(HTMLParser):
 
     def _finish(self):
         if self._href is not None:
-            self.links.append((self._href.strip(), " ".join("".join(self._text).split())))
+            # Read the address the way browsers do: "\" counts as "/", and "https:evil.com",
+            # "https:\\evil.com" or "https:///evil.com" all open evil.com.
+            href = re.sub(r"^(https?:)/*", r"\1//", self._href.strip().replace("\\", "/"), flags=re.IGNORECASE)
+            self.links.append((href, " ".join("".join(self._text).split())))
             self._href = None
 
 

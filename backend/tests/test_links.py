@@ -18,6 +18,21 @@ def test_plain_text_addresses_count_as_links():
     assert extract_links(html) == [(url, url), ("https://x.com", "https://x.com")]  # link text isn't counted twice
 
 
+def test_typed_out_www_addresses_count_as_links():
+    assert extract_links("<p>Log in at www.evil.com today</p>") == [("http://www.evil.com", "www.evil.com")]
+
+
+def test_second_href_is_ignored_like_browsers_do():
+    html = '<a href="https://evil.com" href="https://paypal.com">paypal.com</a>'
+    assert extract_links(html) == [("https://evil.com", "paypal.com")]
+
+
+def test_backslashes_and_missing_slashes_read_like_browsers_do():
+    for href in (r"https://evil.com\@paypal.com", r"https:\\evil.com", "https:evil.com", "HTTPS:///evil.com"):
+        [(link, _)] = extract_links(f'<a href="{href}">x</a>')
+        assert host_of(link) == "evil.com", href
+
+
 def test_host_of():
     assert host_of("https://Mail.PayPal.com:443/x") == "mail.paypal.com"
     assert host_of("https://paypal.com@evil.ru/login") == "evil.ru"  # the "@" trick

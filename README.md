@@ -28,7 +28,7 @@ A Gmail add-on that checks every email you open and tells you, in plain words, w
 - **Catches hidden tricks:** look-alike letters, fake link text, disguised file names.
 - **Knows known threats:** every link is checked against Google Safe Browsing's live list of phishing sites.
 - **Secure by design:** only this add-on can call the server, each user is rate-limited, and no email content is stored.
-- **Tested against bypasses:** 105 automated tests plus real phishing-style emails in Gmail.
+- **Tested against bypasses:** 108 automated tests plus real phishing-style emails in Gmail.
 - **Easy to read:** animated risk gauge, icons and clear advice.
 - **Fast:** gauges are drawn in advance and one server stays awake, so the card doesn't wait.
 
@@ -129,7 +129,8 @@ then allowing at most one typo, so real words like `telegraph.co.uk` aren't mist
 | URL shortener | `bit.ly`, `tinyurl.com` | +5 |
 
 Links are read with a real HTML parser, including links without a closing tag and addresses typed
-as plain text. Newsletter click-trackers (SendGrid, Mailchimp, …) are recognized so they don't raise false alarms.
+as plain text (also `www.` ones). Each link is read the way a browser reads it, so tricks like a second
+`href` or `https:\\evil.com` can't make us check a different site than the one that opens. Newsletter click-trackers (SendGrid, Mailchimp, …) are recognized so they don't raise false alarms.
 
 **Why Safe Browsing again, if Gmail already uses it?** Gmail checks links when an email **arrives**.
 Phishing sites are often added to Google's list hours later, so PhishLens checks again when you
@@ -321,7 +322,7 @@ backend/
   links.py           HTML link extraction and URL helpers
   safe_browsing.py   asks Google Safe Browsing about the email's links
   gauge.py           draws the animated gauge GIFs (the 21 possible scores, at build time)
-  tests/             105 tests
+  tests/             108 tests
   Dockerfile         the Cloud Run container
 addon/
   Code.js            collects the email, calls the backend, builds the card
