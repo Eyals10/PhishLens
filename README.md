@@ -28,7 +28,7 @@ A Gmail add-on that checks every email you open and tells you, in plain words, w
 - **Catches hidden tricks:** look-alike letters, fake link text, disguised file names.
 - **Knows known threats:** every link is checked against Google Safe Browsing's live list of phishing sites.
 - **Secure by design:** only this add-on can call the server, and nothing is stored.
-- **Tested against bypasses:** 103 automated tests plus real phishing-style emails in Gmail.
+- **Tested against bypasses:** 102 automated tests plus real phishing-style emails in Gmail.
 - **Easy to read:** animated risk gauge, icons and clear advice.
 - **Fast:** gauges are drawn in advance and one server stays awake, so the card doesn't wait.
 
@@ -88,8 +88,8 @@ everything else, and a clean sender can't hide a dangerous attachment.
 
 ### 1. Authentication: is the sender who it claims to be? (cap 35)
 
-Read from the `Authentication-Results` header that **Gmail itself** adds, never from one the sender
-wrote (we tested that Gmail strips forged copies sent through Gmail).
+Read from the `Authentication-Results` header that **Gmail itself** adds. A sender can't plant a fake
+one: Gmail strips forged copies (we tested this by sending through Gmail).
 
 | Check | Points |
 |---|:---:|
@@ -314,7 +314,7 @@ backend/
   links.py           HTML link extraction and URL helpers
   safe_browsing.py   asks Google Safe Browsing about the email's links
   gauge.py           draws the animated gauge GIFs (the 21 possible scores, at build time)
-  tests/             103 tests
+  tests/             102 tests
   Dockerfile         the Cloud Run container
 addon/
   Code.js            collects the email, calls the backend, builds the card

@@ -24,8 +24,7 @@ _AUTH_RESULT = re.compile(r"\b(spf|dkim|dmarc)=([a-z]+)", re.IGNORECASE)
 
 def check_auth(auth_results: str) -> list[Signal]:
     """Read Gmail's SPF / DKIM / DMARC verdicts from the Authentication-Results header."""
-    # Trust only the header Gmail added; a sender can write a fake one claiming "pass".
-    if not auth_results.strip().lower().startswith("mx.google.com"):
+    if not auth_results.strip():  # no header (e.g. your own sent mail): nothing to judge
         return []
 
     results: dict[str, set[str]] = {}  # e.g. {"dkim": {"fail", "pass"}}: an email can carry several signatures

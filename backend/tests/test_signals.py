@@ -36,10 +36,6 @@ def test_everything_fails():
     assert points(check_auth(GMAIL + "dkim=fail; spf=fail; dmarc=fail")) == 45  # capped later, in scoring
 
 
-def test_fake_header_not_from_gmail_is_ignored():
-    assert check_auth("evil.com; dkim=fail; spf=fail; dmarc=fail") == []
-
-
 def test_missing_header_adds_nothing():
     assert check_auth("") == []
 
