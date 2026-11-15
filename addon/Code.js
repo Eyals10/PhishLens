@@ -45,6 +45,7 @@ function analyze(message) {
       muteHttpExceptions: true,  // read error codes ourselves instead of throwing
     });
     if (res.getResponseCode() === 200) return JSON.parse(res.getContentText());
+    if (res.getResponseCode() === 429) return { error: 'Too many emails checked in a short time. Try again in a minute.' };
     return { error: 'The scorer answered with error ' + res.getResponseCode() + '.' };
   } catch (err) {
     return { error: 'The scorer could not be reached.' };

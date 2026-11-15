@@ -28,7 +28,7 @@ A Gmail add-on that checks every email you open and tells you, in plain words, w
 - **Catches hidden tricks:** look-alike letters, fake link text, disguised file names.
 - **Knows known threats:** every link is checked against Google Safe Browsing's live list of phishing sites.
 - **Secure by design:** only this add-on can call the server, and nothing is stored.
-- **Tested against bypasses:** 102 automated tests plus real phishing-style emails in Gmail.
+- **Tested against bypasses:** 105 automated tests plus real phishing-style emails in Gmail.
 - **Easy to read:** animated risk gauge, icons and clear advice.
 - **Fast:** gauges are drawn in advance and one server stays awake, so the card doesn't wait.
 
@@ -156,6 +156,9 @@ The card lists the **top 3 reasons**. "All findings" (folded) shows every signal
 
 - **Only this add-on can use the server.** Every `/analyze` request must carry a Google ID token issued to
   this add-on. If the server isn't configured, it refuses everything instead of failing open.
+- **Rate limit per user.** Even with a valid token, each user can have at most 30 emails checked per minute;
+  more get "try again in a minute", so one account can't flood the server for everyone. For this the server
+  keeps, in memory only, each user's Google account ID and the times of their last minute of requests.
 - **Nothing is stored.** Email data is sent over HTTPS, scored in memory and never logged or saved.
 - **Links sent to Google without private parts.** Safe Browsing gets each link without what follows
   `?` or `#` (password-reset tokens, tracking IDs). Its API key lives in Secret Manager, never in code or logs.
@@ -314,7 +317,7 @@ backend/
   links.py           HTML link extraction and URL helpers
   safe_browsing.py   asks Google Safe Browsing about the email's links
   gauge.py           draws the animated gauge GIFs (the 21 possible scores, at build time)
-  tests/             102 tests
+  tests/             105 tests
   Dockerfile         the Cloud Run container
 addon/
   Code.js            collects the email, calls the backend, builds the card

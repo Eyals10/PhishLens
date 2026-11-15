@@ -1,6 +1,9 @@
-"""PhishLens web server: the token check and the three addresses (/health, /gauge, /analyze)."""
+"""PhishLens web server: the token check, the rate limit and the three addresses (/health, /gauge, /analyze)."""
 import os
 import pathlib
+import threading
+from collections import defaultdict, deque
+from time import monotonic
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Path, Response
@@ -21,17 +24,40 @@ app = FastAPI(title="PhishLens")
 _google_request = google_requests.Request()  # used to fetch Google's public keys when checking a token
 
 
-def verify_user(authorization: str | None = Header(default=None)) -> None:
-    """Accept only requests carrying a valid Google ID token issued to our add-on."""
+def verify_user(authorization: str | None = Header(default=None)) -> str:
+    """Accept only requests carrying a valid Google ID token issued to our add-on. Returns the user's ID."""
     if not TOKEN_AUDIENCE:
         # Fail closed: an unconfigured server must not serve anyone.
         raise HTTPException(503, "Server not configured")
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(401, "Missing token")
     try:
-        id_token.verify_oauth2_token(authorization.removeprefix("Bearer "), _google_request, TOKEN_AUDIENCE)
+        claims = id_token.verify_oauth2_token(authorization.removeprefix("Bearer "), _google_request,
+                                              TOKEN_AUDIENCE)
     except ValueError:
         raise HTTPException(401, "Invalid token")
+    return claims["sub"]  # the Google account's permanent ID
+
+
+# Even a valid user may send at most RATE_LIMIT emails per RATE_WINDOW seconds.
+RATE_LIMIT = 30
+RATE_WINDOW = 60
+# shortcut: counts live in this server's memory, so with 2 instances a user gets up to 2x the limit
+# and a restart resets them; move them to a shared store (e.g. Redis) if that ever matters.
+_recent: dict[str, deque[float]] = defaultdict(deque)  # user -> times of their recent requests
+_recent_lock = threading.Lock()  # FastAPI runs requests in parallel threads
+
+
+def limit_rate(user: str = Depends(verify_user)) -> None:
+    """Refuse a user who already sent RATE_LIMIT requests in the last RATE_WINDOW seconds."""
+    now = monotonic()
+    with _recent_lock:
+        times = _recent[user]
+        while times and now - times[0] >= RATE_WINDOW:  # forget requests older than the window
+            times.popleft()
+        if len(times) >= RATE_LIMIT:
+            raise HTTPException(429, "Too many requests, try again in a minute")
+        times.append(now)
 
 
 class AnalyzeRequest(BaseModel):
@@ -58,7 +84,7 @@ def gauge(score: int = Path(ge=0, le=100)):
                     headers={"Cache-Control": "public, max-age=86400"})  # Google's image proxy may keep it a day
 
 
-@app.post("/analyze", dependencies=[Depends(verify_user)])
+@app.post("/analyze", dependencies=[Depends(limit_rate)])
 def analyze(req: AnalyzeRequest):
-    """Score one email. Runs only after verify_user accepted the token."""
+    """Score one email. Runs only after verify_user accepted the token and limit_rate let it through."""
     return score_email(req)

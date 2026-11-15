@@ -13,6 +13,7 @@ client = TestClient(main.app)
 def configured_server(monkeypatch):
     """Every test starts with an audience set, like the real deployed server."""
     monkeypatch.setattr(main, "TOKEN_AUDIENCE", "test-audience")
+    main._recent.clear()  # each test starts with no requests counted
     yield
     main.app.dependency_overrides.clear()
 
@@ -51,6 +52,29 @@ def test_logged_in_user_gets_a_score(logged_in):
 def test_oversized_sender_rejected(logged_in):
     r = client.post("/analyze", json={"sender": "x" * 501})
     assert r.status_code == 422
+
+
+def send_as(user, times):
+    """Send `times` requests as `user`; returns the status codes."""
+    main.app.dependency_overrides[main.verify_user] = lambda: user
+    return [client.post("/analyze", json={}).status_code for _ in range(times)]
+
+
+def test_flood_is_stopped_after_the_limit():
+    assert send_as("attacker", main.RATE_LIMIT + 1) == [200] * main.RATE_LIMIT + [429]
+
+
+def test_one_users_flood_does_not_block_others():
+    send_as("attacker", main.RATE_LIMIT + 1)
+    assert send_as("someone-else", 1) == [200]
+
+
+def test_limit_resets_after_the_window(monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(main, "monotonic", lambda: clock[0])  # a fake clock, so the test doesn't wait
+    assert send_as("user", main.RATE_LIMIT + 1)[-1] == 429
+    clock[0] += main.RATE_WINDOW
+    assert send_as("user", 1) == [200]
 
 
 def test_gauge_is_public_animated_gif():
