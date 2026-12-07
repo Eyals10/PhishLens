@@ -20,6 +20,31 @@ A Gmail add-on that checks every email you open and tells you, in plain words, w
 | A real email:<br>no warning signs | Fake "Microsoft" sender<br>with an `rnicrosoft` link | Fake "PayPal" email<br>with disguised links |
 
 <br>
+
+## Contents
+
+- [Strong points](#strong-points)
+- [How it works](#how-it-works)
+- [What it checks](#what-it-checks)
+  - [1. Authentication](#1-authentication-is-the-sender-who-it-claims-to-be-cap-35)
+  - [2. Identity](#2-identity-is-the-sender-pretending-to-be-a-brand-cap-50)
+  - [3. Links](#3-links-where-do-they-really-go-cap-45)
+  - [4. Attachments](#4-attachments-is-a-file-hiding-what-it-is-cap-50)
+  - [5. Wording](#5-wording-is-the-email-rushing-you-cap-25)
+- [Security & privacy](#security--privacy)
+- [Limitations](#limitations)
+- [Run it yourself](#run-it-yourself)
+  - [Requirements](#requirements)
+  - [1. Run the tests](#1-run-the-tests)
+  - [2. Deploy the backend](#2-deploy-the-backend)
+  - [3. Set up the add-on](#3-set-up-the-add-on)
+  - [4. Connect the two](#4-connect-the-two)
+  - [5. Send yourself the demo emails](#5-send-yourself-the-demo-emails)
+- [Project structure](#project-structure)
+- [Future work](#future-work)
+- [License](#license)
+
+<br>
 <br>
 
 ## Strong points
