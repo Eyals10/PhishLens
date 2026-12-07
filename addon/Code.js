@@ -23,7 +23,9 @@ const VERDICTS = {
 };
 
 // Google Material icon for each kind of check.
-const GROUP_ICONS = { auth: 'mail_lock', identity: 'person_alert', links: 'link', attachments: 'attach_file' };
+const GROUP_ICONS = {
+  auth: 'mail_lock', identity: 'person_alert', links: 'link', attachments: 'attach_file', wording: 'chat',
+};
 
 /** Runs every time the user opens an email. */
 function onGmailMessageOpen(e) {
@@ -57,6 +59,7 @@ function emailData(message) {
   const files = message.getAttachments({ includeInlineImages: false }).slice(0, 100);
   return {
     sender: cut(message.getFrom(), 500),
+    subject: cut(message.getSubject(), 500),
     reply_to: cut(message.getReplyTo(), 500),
     auth_results: cut(message.getHeader('Authentication-Results'), 5000),
     html_body: cut(message.getBody(), 200000),

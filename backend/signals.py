@@ -8,6 +8,11 @@ from domains import decode_punycode, display_name_of, domain_of, registrable_dom
 from links import MAX_HOSTS, SHORTENERS, TRACKERS, domain_in_text, extract_links, host_of, is_ip
 from safe_browsing import known_bad, without_private_parts
 from virustotal import engine_counts, file_path, site_path
+from domain_age import ages_in_days
+from wording import phrases_in, plain_text
+
+# Phishing domains are usually bought days before the attack; real companies' domains are years old.
+NEW_DOMAIN_DAYS = 30
 
 # One antivirus engine alone is often a false alarm; three agreeing is treated as confirmed.
 # Fewer still adds 30 points (the Suspicious line), so a flagged site or file never shows "Looks safe".
@@ -16,7 +21,7 @@ VT_CONFIRMED = 3
 
 @dataclass(frozen=True)
 class Signal:
-    group: str              # "auth", "identity", "links" or "attachments"
+    group: str              # "auth", "identity", "links", "attachments" or "wording"
     points: int
     reason: str             # plain-language sentence shown to the user
     override: bool = False  # True = Malicious no matter what the total is
@@ -86,6 +91,12 @@ def check_identity(sender: str, reply_to: str) -> list[Signal]:
     if reply_domain and registrable_domain(reply_domain) != registrable_domain(domain):
         signals.append(Signal("identity", 15,
                               f"Replies would go to {reply_domain}, not to the sender's domain ({domain})."))
+
+    # 4. The sender's domain is brand new
+    reg = registrable_domain(domain)
+    days = ages_in_days([reg]).get(reg)
+    if days is not None and days < NEW_DOMAIN_DAYS:
+        signals.append(Signal("identity", 25, f"The sender's domain ({reg}) was registered {_ago(days)}."))
     return signals
 
 
@@ -94,7 +105,7 @@ def check_identity(sender: str, reply_to: str) -> list[Signal]:
 # "known_bad" is Google confirming the site, so it also forces Malicious (see the override below).
 # "too_many" equals "lookalike", the check it replaces, so padding with harmless links never lowers the score.
 _LINK_POINTS = {"known_bad": 45, "vt_confirmed": 45, "mismatch": 25, "lookalike": 25, "too_many": 25, "ip": 20,
-                "vt_flagged": 30, "punycode": 15, "shortener": 5}
+                "vt_flagged": 30, "new_site": 25, "punycode": 15, "shortener": 5}
 
 
 def check_links(html_body: str) -> list[Signal]:
@@ -143,6 +154,12 @@ def check_links(html_body: str) -> list[Signal]:
             kind = "vt_confirmed" if engines >= VT_CONFIRMED else "vt_flagged"
             found.setdefault(kind, []).append(
                 f"{_engines(engines)} on VirusTotal flag a linked site ({sites[path]}).")
+
+    # Brand-new sites, flagged ones asked about first (an IP address has no registration date).
+    site_domains = [registrable_domain(h) for h in [*suspect, *seen_hosts] if not is_ip(h)]
+    for reg, days in ages_in_days(site_domains).items():
+        if days < NEW_DOMAIN_DAYS:
+            found.setdefault("new_site", []).append(f"A link goes to {reg}, a site registered {_ago(days)}.")
     return _one_per_kind("links", _LINK_POINTS, found, overrides=("known_bad", "vt_confirmed"))
 
 
@@ -181,10 +198,29 @@ def check_attachments(names: list[str], hashes: list[str] = ()) -> list[Signal]:
     return _one_per_kind("attachments", _ATTACHMENT_POINTS, found, overrides=("disguised", "vt_confirmed"))
 
 
+# ── Wording: is the email rushing you? ────────────────────────────────────────
+
+_WORDING_POINTS = {"credentials": 15, "money": 15, "pressure": 10}
+_WORDING_REASONS = {"credentials": "The email asks for login or payment details",
+                    "money": "The email dangles money or asks for it",
+                    "pressure": "The email pressures or threatens you"}
+
+
+def check_wording(subject: str, html_body: str) -> list[Signal]:
+    """Phrases phishing uses to rush you, in the subject and the text, in English and Hebrew."""
+    found = {kind: [f'{_WORDING_REASONS[kind]} ("{p}").' for p in phrases]
+             for kind, phrases in phrases_in(plain_text(subject + "\n" + html_body)).items()}
+    return _one_per_kind("wording", _WORDING_POINTS, found)
+
+
 # ── Shared ─────────────────────────────────────────────────────────────────────
 
 def _engines(n: int) -> str:
     return f"{n} antivirus engine{'' if n == 1 else 's'}"
+
+
+def _ago(days: int) -> str:
+    return "today" if days <= 0 else f"{days} day{'' if days == 1 else 's'} ago"
 
 
 def _one_per_kind(group: str, points_by_kind: dict[str, int], found: dict[str, list[str]],

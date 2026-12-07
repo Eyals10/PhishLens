@@ -29,6 +29,8 @@ def vt(monkeypatch):
     state = {"known": {}, "asked": [], "limit": 99}
 
     def fake_get(url, headers, timeout):
+        if not url.startswith(virustotal._API):  # requests is shared: the domain age check lands here too
+            return FakeResponse(404)
         path = url.removeprefix(virustotal._API + "/")
         if len(state["asked"]) >= state["limit"]:
             return FakeResponse(429)

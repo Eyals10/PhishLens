@@ -1,10 +1,11 @@
 """Scoring: turns signals into the final score, verdict and top reasons."""
 from dataclasses import asdict
 
-from signals import Signal, check_attachments, check_auth, check_identity, check_links
+from signals import Signal, check_attachments, check_auth, check_identity, check_links, check_wording
 
 # The most points each kind of check can add, so one noisy area can't decide the verdict alone.
-GROUP_CAPS = {"auth": 35, "identity": 50, "links": 45, "attachments": 50}
+# Wording stays under Suspicious (30) on its own: real banks also write "unusual activity".
+GROUP_CAPS = {"auth": 35, "identity": 50, "links": 45, "attachments": 50, "wording": 25}
 
 
 def verdict_for(score: int) -> str:
@@ -40,4 +41,5 @@ def score_email(req) -> dict:
     return score_signals(check_auth(req.auth_results)
                          + check_identity(req.sender, req.reply_to)
                          + check_links(req.html_body)
-                         + attachments)
+                         + attachments
+                         + check_wording(req.subject, req.html_body))

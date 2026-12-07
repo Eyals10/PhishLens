@@ -26,11 +26,14 @@ A Gmail add-on that checks every email you open and tells you, in plain words, w
 
 - **Explains every score:** plain-language reasons, no black box.
 - **Catches hidden tricks:** look-alike letters, fake link text, disguised file names.
-- **Knows known threats:** every link is checked against Google Safe Browsing's live list of phishing sites.
-- **Secure by design:** only this add-on can call the server, each user is rate-limited, and no email content is stored.
-- **Tested against bypasses:** 108 automated tests plus real phishing-style emails in Gmail.
+- **Knows known threats:** every link is checked against Google Safe Browsing's live list of phishing sites,
+  and attachments and sites against VirusTotal's antivirus engines.
+- **Spots brand-new sites:** a sender domain or linked site registered in the last 30 days is flagged.
+- **Reads the wording:** pressure, threats and requests for passwords or money, in English and Hebrew.
+- **Secure by design:** only allowed accounts can call the server, each user is rate-limited, and no email content is stored.
+- **Tested against bypasses:** 141 automated tests plus real phishing-style emails in Gmail.
 - **Easy to read:** animated risk gauge, icons and clear advice.
-- **Fast:** gauges are drawn in advance and one server stays awake, so the card doesn't wait.
+- **Fast:** gauges are drawn in advance, and every outside lookup has a time limit and a one-day memory.
 
 <br>
 <br>
@@ -42,16 +45,16 @@ A Gmail add-on that checks every email you open and tells you, in plain words, w
    │
    ▼
  ADD-ON     Apps Script (addon/Code.js)
-   │        Collects: sender, Reply-To, auth header,
-   │                  HTML body, attachment names
+   │        Collects: sender, subject, Reply-To, auth header,
+   │                  HTML body, attachment names and hashes
    │
    │        HTTPS + Google ID token
    ▼
  BACKEND    Python + FastAPI on Cloud Run (backend/)
    │        1. Verify token    only this add-on may call it
    │           Rate limit      at most 30 emails a minute per user
-   │        2. Run checks      auth · identity · links · attachments
-   │                           links also checked with Google Safe Browsing
+   │        2. Run checks      auth · identity · links · attachments · wording
+   │                           also asks Google Safe Browsing, VirusTotal and RDAP (domain age)
    │        3. Score           group caps → total → verdict → top 3 reasons
    │
    │        JSON: score, verdict, reasons
@@ -70,7 +73,8 @@ Each check returns zero or more signals. Scoring turns them into one verdict:
 ```
  signals  →  add points per group  →  cap each group  →  total (max 100)  →  verdict
 
- A disguised attachment, or a link on Google's phishing list, skips the sum and forces 100.
+ A disguised attachment, a link on Google's phishing list, or a file or site 3+ antivirus
+ engines flag skips the sum and forces 100.
 ```
 
 | Score | Verdict |
@@ -110,6 +114,7 @@ Compared against 50 of the most impersonated brands, including major Israeli ban
 | Lookalike domain | `paypa1.com`, `micros0ft-support.com`, `rnicrosoft.com`, `аpple.com` (Cyrillic), `amazom.com` | +30 |
 | Brand name on a non-brand address | `"PayPal Security" <x123@gmail.com>` | +25 |
 | Replies go to a different domain | From `ceo@company.com`, Reply-To `ceo.company@outlook.com` | +15 |
+| Sender's domain registered under 30 days ago | asked live from RDAP, the modern WHOIS | +25 |
 
 Lookalikes are found by undoing disguises (digits, Cyrillic letters, `rn`→`m`, `vv`→`w`, punycode),
 then allowing at most one typo, so real words like `telegraph.co.uk` aren't mistaken for Telegram.
@@ -126,6 +131,7 @@ then allowing at most one typo, so real words like `telegraph.co.uk` aren't mist
 | Link text shows a different site | text `www.chase.com`, link `secure-login.ru` | +25 |
 | Link to a lookalike domain | `https://paypa1-secure.com/login` | +25 |
 | Links to over 50 different sites | padding to hide a bad link | +25 |
+| Site registered under 30 days ago | asked live from RDAP; flagged sites first, up to 10 per email | +25 |
 | Bare IP address | `http://185.23.11.4`, also `http://3105225988` | +20 |
 | Punycode (foreign look-alike letters) | `xn--pple-43d.com` | +15 |
 | URL shortener | `bit.ly`, `tinyurl.com` | +5 |
@@ -161,6 +167,22 @@ A file VirusTotal has never seen adds nothing: unknown isn't bad.
 
 <br>
 
+### 5. Wording: is the email rushing you? (cap 25)
+
+The subject and the visible text are searched for phrases phishing uses, in English and Hebrew.
+
+| Check | Example | Points |
+|---|---|:---:|
+| Asks for login or payment details | "verify your account", "update your payment", "אמתו את פרטיכם" | +15 |
+| Money bait | "gift card", "claim your prize", "wire transfer", "כרטיס מתנה" | +15 |
+| Pressure or threat | "within 24 hours", "account will be suspended", "החשבון שלך ייחסם" | +10 |
+
+The cap is 25, under the Suspicious line: real banks also write "unusual activity", so wording alone
+never flags an email, it only adds weight to other signs. Invisible characters hidden inside a word
+("ver" + invisible space + "ify") are removed first, so they can't slip a phrase past the list.
+
+<br>
+
 The card lists the **top 3 reasons**. "All findings" (folded) shows every signal with its points.
 
 <br>
@@ -180,6 +202,7 @@ The card lists the **top 3 reasons**. "All findings" (folded) shows every signal
 - **VirusTotal gets hashes and site names only.** Attachments are never uploaded (VirusTotal shares
   uploaded files with its paying customers), and for links only the site name is sent, never the full
   address. Its key lives in Secret Manager too.
+- **RDAP gets domain names only** (`evil-shop.com`), never a link or anything from the email's text.
 - **Attacker text can't change the card.** Domains and file names quoted in reasons are escaped before display.
 - **Failure is never "Safe".** If scoring fails, the card says the email couldn't be checked.
 - **Size limits** on every field stop oversized requests. The only public URLs are `/health`,
@@ -192,8 +215,9 @@ The card lists the **top 3 reasons**. "All findings" (folded) shows every signal
 
 Rule-based checks are fast and explainable, but they have honest limits:
 
-- **Brand-new phishing sites.** A fresh site like `account-review-center.com`, with no brand name or
-  tricks and not yet on Google's list, scores low.
+- **Phishing on old or shared domains.** The age check catches sites registered in the last 30 days,
+  but not a hacked old website, or a page on a shared host (`sites.google.com`, `*.web.app`), whose
+  domain is years old. Some country endings (such as `.de`) don't answer RDAP, so their age is unknown.
 - **A hand-made list of 50 brands.** No list can name every brand, so a fake email from your own
   employer or a small local business isn't recognized.
 - **Everyday-word brands.** `zoom-photography.com` or `apple-orchard-farm.com` can be flagged as
@@ -202,7 +226,7 @@ Rule-based checks are fast and explainable, but they have honest limits:
   already seen. A brand-new malicious PDF, or a password-protected zip, passes.
 - **Only 4 VirusTotal lookups a minute** (free key). An email linking to many sites gets only some of
   them checked there; Safe Browsing still checks every link.
-- **The email's wording isn't read.** "Your account will be closed in 24 hours" adds no points.
+- **Wording is matched by phrase lists.** A reworded threat ("we'll shut your account tomorrow") is missed.
 - **Some link-tracking and security services** (e.g. Outlook Safe Links, Proofpoint) aren't
   recognized yet, which can cause a small "link goes elsewhere" false alarm.
 - **Point values are informed judgment,** not trained on data.
@@ -334,8 +358,8 @@ email and six phishing ones, each built to raise different flags. Each subject s
 | Lunch tomorrow? | nothing, a normal email | Safe 0 |
 | Microsoft password expires | brand name from a Gmail address, lookalike link (`rnicrosoft`) | Suspicious 50 |
 | DHL package on hold | link text vs. real address, IP written as one number, URL shortener | Suspicious 45 |
-| Apple ID locked | brand name, lookalike link in foreign letters (punycode) | Suspicious 65 |
-| Amazon order problem | brand name, Reply-To elsewhere, fake link text, 55 sites of padding | Malicious 85 |
+| Apple ID locked | brand name, lookalike link in foreign letters (punycode), "within 24 hours" | Malicious 75 |
+| Amazon order problem | brand name, Reply-To elsewhere, fake link text, 55 sites of padding, "update your payment" | Malicious 100 |
 | DocuSign document | link on Google's phishing list (Google's own test page) | Malicious 100 |
 | Payroll for Q4 | file name hiding `.html` behind a right-to-left character, macro file | Malicious 100 |
 
@@ -364,9 +388,11 @@ backend/
   links.py           HTML link extraction and URL helpers
   safe_browsing.py   asks Google Safe Browsing about the email's links
   virustotal.py      asks VirusTotal about attachment hashes and linked sites
+  domain_age.py      asks RDAP when the sender's and linked domains were registered
+  wording.py         English and Hebrew phishing phrases, and the email's plain text
   gauge.py           draws the animated gauge GIFs (the 21 possible scores, at build time)
   logo.png           the add-on's icon, served by main.py
-  tests/             125 tests
+  tests/             141 tests
   Dockerfile         the Cloud Run container
 addon/
   Code.js            collects the email, calls the backend, builds the card
@@ -392,7 +418,7 @@ docs/                logo and the screenshots above
 - **Sandbox testing:** open suspicious links and attachments inside an isolated virtual machine (a
   "sandbox") and watch what they actually do: does the page ask for a password, does a download start,
   does a document try to run code? This judges behavior, not just names and addresses.
-- **Content signals:** urgency and threat wording ("verify within 24 hours", "account suspended").
+- **Smarter wording check:** a text model instead of phrase lists, to catch reworded threats.
 
 <br>
 <br>

@@ -67,9 +67,9 @@ EMAILS = [
      "subject": "Your Microsoft password expires today", "html": MICROSOFT_HTML},
     {"expect": "Suspicious 45", "name": "Delivery Notice",
      "subject": "Your package is on hold", "html": DHL_HTML},
-    {"expect": "Suspicious 65", "name": "Apple Support",
+    {"expect": "Malicious 75", "name": "Apple Support",
      "subject": "Your Apple ID has been locked", "html": APPLE_HTML},
-    {"expect": "Malicious 85", "name": "Amazon.com", "reply_to": "orders@amazon-help.example",
+    {"expect": "Malicious 100", "name": "Amazon.com", "reply_to": "orders@amazon-help.example",
      "subject": "Problem with your order", "html": AMAZON_HTML},
     {"expect": "Malicious 100", "name": "DocuSign",
      "subject": "Document waiting for your signature", "html": DOCUSIGN_HTML},
@@ -105,8 +105,10 @@ def local_score(spec: dict) -> str:
     import signals
     # No Safe Browsing key here: pretend Google lists its own test page, as the live API does.
     signals.known_bad = lambda urls: {u: "phishing" for u in urls if "testsafebrowsing.appspot.com" in u}
+    signals.ages_in_days = lambda domains: {}  # .example domains are never registered; skip the network
     req = SimpleNamespace(
         sender=f"{spec['name']} <demo.sender@gmail.com>" if spec["name"] else "demo.sender@gmail.com",
+        subject=spec["subject"],
         reply_to=spec.get("reply_to", ""),
         auth_results="mx.google.com; dkim=pass; spf=pass; dmarc=pass",  # Gmail-to-Gmail always passes
         html_body=spec.get("html", spec.get("text", "")),
