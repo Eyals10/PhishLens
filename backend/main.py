@@ -16,6 +16,8 @@ from scoring import score_email
 
 # The add-on's OAuth client ID. Tokens issued for any other app are rejected.
 TOKEN_AUDIENCE = os.environ.get("TOKEN_AUDIENCE", "")
+# Only these Google accounts may use the server (comma-separated). Anyone else gets 403, even with a valid token.
+ALLOWED_EMAILS = {e.strip().lower() for e in os.environ.get("ALLOWED_EMAILS", "").split(",") if e.strip()}
 
 # The 21 possible gauge animations (0, 5 ... 100), drawn while the Docker image is built (see Dockerfile).
 GAUGES = pathlib.Path(__file__).parent / "gauges"
@@ -25,8 +27,8 @@ _google_request = google_requests.Request()  # used to fetch Google's public key
 
 
 def verify_user(authorization: str | None = Header(default=None)) -> str:
-    """Accept only requests carrying a valid Google ID token issued to our add-on. Returns the user's ID."""
-    if not TOKEN_AUDIENCE:
+    """Accept only a valid Google ID token issued to our add-on, for an allowed account. Returns the user's ID."""
+    if not TOKEN_AUDIENCE or not ALLOWED_EMAILS:
         # Fail closed: an unconfigured server must not serve anyone.
         raise HTTPException(503, "Server not configured")
     if not authorization or not authorization.startswith("Bearer "):
@@ -36,6 +38,9 @@ def verify_user(authorization: str | None = Header(default=None)) -> str:
                                               TOKEN_AUDIENCE)
     except ValueError:
         raise HTTPException(401, "Invalid token")
+    # Unverified emails could be claimed by anyone, so they never count as a match.
+    if not claims.get("email_verified") or claims.get("email", "").lower() not in ALLOWED_EMAILS:
+        raise HTTPException(403, "This account may not use PhishLens")
     return claims["sub"]  # the Google account's permanent ID
 
 
@@ -82,6 +87,13 @@ def gauge(score: int = Path(ge=0, le=100)):
     gif = ready.read_bytes() if ready.exists() else gauge_gif(score)  # tests and local runs draw on the fly
     return Response(gif, media_type="image/gif",
                     headers={"Cache-Control": "public, max-age=86400"})  # Google's image proxy may keep it a day
+
+
+@app.get("/logo.png")
+def logo():
+    """Public: Gmail fetches the add-on's icon without our token. The GitHub repo is private, so it lives here."""
+    return Response((pathlib.Path(__file__).parent / "logo.png").read_bytes(), media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.post("/analyze", dependencies=[Depends(limit_rate)])

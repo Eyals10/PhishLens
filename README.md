@@ -285,10 +285,13 @@ cd ../addon
 ### 4. Connect the two
 
 1. `clasp open-script`, select `logTokenAudience` and click **Run**. It prints the add-on's token audience.
-2. Give it to the backend:
+2. Give it to the backend, with the Gmail address allowed to use it:
    ```bash
-   gcloud run services update email-scorer-api --region us-central1 --update-env-vars TOKEN_AUDIENCE=PRINTED_VALUE
+   gcloud run services update email-scorer-api --region us-central1 --update-env-vars TOKEN_AUDIENCE=PRINTED_VALUE,ALLOWED_EMAILS=you@gmail.com
    ```
+   For several addresses, separate them with commas and tell gcloud to split its own list on `;` instead:
+   `--update-env-vars "^;^TOKEN_AUDIENCE=PRINTED_VALUE;ALLOWED_EMAILS=a@gmail.com,b@gmail.com"`.
+   The server refuses everyone (503) until both are set, and any account not on the list gets 403.
 3. In the Apps Script editor: **Deploy → Test deployments → Install**. Open Gmail and open any email.
 
 <br>

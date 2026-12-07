@@ -4,6 +4,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 # Copies only the app modules in this folder; tests live in tests/ and stay out.
 COPY *.py ./
+# The add-on's icon: Gmail loads it from this server, since the GitHub repo is private.
+COPY logo.png ./
 # Draw the 21 possible gauge animations (0, 5 ... 100) now, so the server never draws them while a user waits.
 RUN python gauge.py gauges
 # Don't run as root inside the container.

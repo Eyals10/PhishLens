@@ -15,7 +15,7 @@
   "addOns": {
     "common": {
       "name": "PhishLens",
-      "logoUrl": "https://raw.githubusercontent.com/Eyals10/PhishLens/main/docs/logo.png"
+      "logoUrl": "https://email-scorer-api-727245842620.us-central1.run.app/logo.png"
     },
     "gmail": {
       "contextualTriggers": [
