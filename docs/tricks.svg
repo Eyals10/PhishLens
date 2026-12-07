@@ -1,53 +1,96 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<style>
+.row0 { animation: row0 12s ease-out infinite; }
+@keyframes row0 { 0%, 4% { opacity: 0; transform: translateX(-24px); } 9%, 88% { opacity: 1; transform: translateX(0); } 96%, 100% { opacity: 0; } }
+.tag0 { transform-box: fill-box; transform-origin: center; animation: tag0 12s ease-out infinite; }
+@keyframes tag0 { 0%, 8% { transform: scale(0); } 11% { transform: scale(1.25); } 13%, 100% { transform: scale(1); } }
+.peek0 { animation: peek0 12s ease-out infinite; }
+@keyframes peek0 { 0%, 1% { stroke: #D0D7DE; } 4% { stroke: #1A73E8; } 10%, 100% { stroke: #D0D7DE; } }
+.row1 { animation: row1 12s ease-out infinite; }
+@keyframes row1 { 0%, 18% { opacity: 0; transform: translateX(-24px); } 23%, 88% { opacity: 1; transform: translateX(0); } 96%, 100% { opacity: 0; } }
+.tag1 { transform-box: fill-box; transform-origin: center; animation: tag1 12s ease-out infinite; }
+@keyframes tag1 { 0%, 22% { transform: scale(0); } 25% { transform: scale(1.25); } 27%, 100% { transform: scale(1); } }
+.peek1 { animation: peek1 12s ease-out infinite; }
+@keyframes peek1 { 0%, 15% { stroke: #D0D7DE; } 18% { stroke: #1A73E8; } 24%, 100% { stroke: #D0D7DE; } }
+.row2 { animation: row2 12s ease-out infinite; }
+@keyframes row2 { 0%, 32% { opacity: 0; transform: translateX(-24px); } 37%, 88% { opacity: 1; transform: translateX(0); } 96%, 100% { opacity: 0; } }
+.tag2 { transform-box: fill-box; transform-origin: center; animation: tag2 12s ease-out infinite; }
+@keyframes tag2 { 0%, 36% { transform: scale(0); } 39% { transform: scale(1.25); } 41%, 100% { transform: scale(1); } }
+.peek2 { animation: peek2 12s ease-out infinite; }
+@keyframes peek2 { 0%, 29% { stroke: #D0D7DE; } 32% { stroke: #1A73E8; } 38%, 100% { stroke: #D0D7DE; } }
+.row3 { animation: row3 12s ease-out infinite; }
+@keyframes row3 { 0%, 46% { opacity: 0; transform: translateX(-24px); } 51%, 88% { opacity: 1; transform: translateX(0); } 96%, 100% { opacity: 0; } }
+.tag3 { transform-box: fill-box; transform-origin: center; animation: tag3 12s ease-out infinite; }
+@keyframes tag3 { 0%, 50% { transform: scale(0); } 53% { transform: scale(1.25); } 55%, 100% { transform: scale(1); } }
+.peek3 { animation: peek3 12s ease-out infinite; }
+@keyframes peek3 { 0%, 43% { stroke: #D0D7DE; } 46% { stroke: #1A73E8; } 52%, 100% { stroke: #D0D7DE; } }
+.row4 { animation: row4 12s ease-out infinite; }
+@keyframes row4 { 0%, 60% { opacity: 0; transform: translateX(-24px); } 65%, 88% { opacity: 1; transform: translateX(0); } 96%, 100% { opacity: 0; } }
+.tag4 { transform-box: fill-box; transform-origin: center; animation: tag4 12s ease-out infinite; }
+@keyframes tag4 { 0%, 64% { transform: scale(0); } 67% { transform: scale(1.25); } 69%, 100% { transform: scale(1); } }
+.peek4 { animation: peek4 12s ease-out infinite; }
+@keyframes peek4 { 0%, 57% { stroke: #D0D7DE; } 60% { stroke: #1A73E8; } 66%, 100% { stroke: #D0D7DE; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
 <rect width="1200" height="560" rx="18" fill="#F6F8FA"/>
 <text x="600" y="46" font-size="24" fill="#14233F" font-weight="700" text-anchor="middle" >What you see vs. what PhishLens sees</text>
 <text x="300" y="96" font-size="14" fill="#5B6475" font-weight="700" text-anchor="middle" letter-spacing="2">WHAT YOU SEE</text>
 <text x="820" y="96" font-size="14" fill="#5B6475" font-weight="700" text-anchor="middle" letter-spacing="2">WHAT PHISHLENS SEES</text>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8"
   orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8A94A6"/></marker></defs>
-<rect x="60" y="114" width="480" height="70" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<rect class="peek0" x="60" y="114" width="480" height="70" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="2"/>
 <text x="84" y="140" font-size="13" fill="#5B6475" font-weight="600" text-anchor="start" >Link text</text>
 <text x="84" y="166" font-size="20" fill="#1A7F37" font-weight="600" text-anchor="start" font-family="Consolas, 'SFMono-Regular', Menlo, monospace">www.paypal.com</text>
+<g class="row0">
 <line x1="556" y1="149" x2="592" y2="149" stroke="#8A94A6" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="608" y="114" width="532" height="70" rx="12" fill="#FFFFFF" stroke="#E37400" stroke-width="1.5"/>
 <rect x="608" y="114" width="7" height="70" rx="3" fill="#E37400"/>
 <text x="632" y="140" font-size="13" fill="#5B6475" font-weight="600" text-anchor="start" >Really goes to</text>
 <text x="632" y="166" font-size="20" fill="#E37400" font-weight="600" text-anchor="start" font-family="Consolas, 'SFMono-Regular', Menlo, monospace" xml:space="preserve">paypa1-secure.example</text>
-<rect x="979.6" y="132" width="142.39999999999998" height="32" rx="16.0" fill="#E37400"/><text x="1050.8" y="152.9" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" >lookalike  +25</text>
-<rect x="60" y="200" width="480" height="70" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<g class="tag0"><rect x="979.6" y="132" width="142.39999999999998" height="32" rx="16.0" fill="#E37400"/><text x="1050.8" y="152.9" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" >lookalike  +25</text></g>
+</g>
+<rect class="peek1" x="60" y="200" width="480" height="70" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="2"/>
 <text x="84" y="226" font-size="13" fill="#5B6475" font-weight="600" text-anchor="start" >Sender name</text>
 <text x="84" y="252" font-size="20" fill="#1A7F37" font-weight="600" text-anchor="start" font-family="Consolas, 'SFMono-Regular', Menlo, monospace">PayPal Security</text>
+<g class="row1">
 <line x1="556" y1="235" x2="592" y2="235" stroke="#8A94A6" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="608" y="200" width="532" height="70" rx="12" fill="#FFFFFF" stroke="#E37400" stroke-width="1.5"/>
 <rect x="608" y="200" width="7" height="70" rx="3" fill="#E37400"/>
 <text x="632" y="226" font-size="13" fill="#5B6475" font-weight="600" text-anchor="start" >Really sent from</text>
 <text x="632" y="252" font-size="20" fill="#E37400" font-weight="600" text-anchor="start" font-family="Consolas, 'SFMono-Regular', Menlo, monospace" xml:space="preserve">x123@gmail.com</text>
-<rect x="971.0" y="218" width="151.0" height="32" rx="16.0" fill="#E37400"/><text x="1046.5" y="238.9" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" >fake brand  +25</text>
-<rect x="60" y="286" width="480" height="70" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<g class="tag1"><rect x="971.0" y="218" width="151.0" height="32" rx="16.0" fill="#E37400"/><text x="1046.5" y="238.9" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" >fake brand  +25</text></g>
+</g>
+<rect class="peek2" x="60" y="286" width="480" height="70" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="2"/>
 <text x="84" y="312" font-size="13" fill="#5B6475" font-weight="600" text-anchor="start" >Sender domain</text>
 <text x="84" y="338" font-size="20" fill="#1A7F37" font-weight="600" text-anchor="start" font-family="Consolas, 'SFMono-Regular', Menlo, monospace">аpple.com</text>
+<g class="row2">
 <line x1="556" y1="321" x2="592" y2="321" stroke="#8A94A6" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="608" y="286" width="532" height="70" rx="12" fill="#FFFFFF" stroke="#E37400" stroke-width="1.5"/>
 <rect x="608" y="286" width="7" height="70" rx="3" fill="#E37400"/>
 <text x="632" y="312" font-size="13" fill="#5B6475" font-weight="600" text-anchor="start" >Cyrillic “а”, really</text>
 <text x="632" y="338" font-size="20" fill="#E37400" font-weight="600" text-anchor="start" font-family="Consolas, 'SFMono-Regular', Menlo, monospace" xml:space="preserve">xn--pple-43d.com</text>
-<rect x="979.6" y="304" width="142.39999999999998" height="32" rx="16.0" fill="#E37400"/><text x="1050.8" y="324.9" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" >lookalike  +30</text>
-<rect x="60" y="372" width="480" height="70" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<g class="tag2"><rect x="979.6" y="304" width="142.39999999999998" height="32" rx="16.0" fill="#E37400"/><text x="1050.8" y="324.9" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" >lookalike  +30</text></g>
+</g>
+<rect class="peek3" x="60" y="372" width="480" height="70" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="2"/>
 <text x="84" y="398" font-size="13" fill="#5B6475" font-weight="600" text-anchor="start" >Attachment</text>
 <text x="84" y="424" font-size="20" fill="#1A7F37" font-weight="600" text-anchor="start" font-family="Consolas, 'SFMono-Regular', Menlo, monospace">invoice.pdf</text>
+<g class="row3">
 <line x1="556" y1="407" x2="592" y2="407" stroke="#8A94A6" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="608" y="372" width="532" height="70" rx="12" fill="#FFFFFF" stroke="#D93025" stroke-width="1.5"/>
 <rect x="608" y="372" width="7" height="70" rx="3" fill="#D93025"/>
 <text x="632" y="398" font-size="13" fill="#5B6475" font-weight="600" text-anchor="start" >Real full name</text>
 <text x="632" y="424" font-size="20" fill="#D93025" font-weight="600" text-anchor="start" font-family="Consolas, 'SFMono-Regular', Menlo, monospace" xml:space="preserve">invoice.pdf          .exe</text>
-<rect x="1022.6" y="390" width="99.39999999999999" height="32" rx="16.0" fill="#D93025"/><text x="1072.3" y="410.9" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" >Malicious</text>
-<rect x="60" y="458" width="480" height="70" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<g class="tag3"><rect x="1022.6" y="390" width="99.39999999999999" height="32" rx="16.0" fill="#D93025"/><text x="1072.3" y="410.9" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" >Malicious</text></g>
+</g>
+<rect class="peek4" x="60" y="458" width="480" height="70" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="2"/>
 <text x="84" y="484" font-size="13" fill="#5B6475" font-weight="600" text-anchor="start" >Attachment</text>
 <text x="84" y="510" font-size="20" fill="#1A7F37" font-weight="600" text-anchor="start" font-family="Consolas, 'SFMono-Regular', Menlo, monospace">invoice.zip</text>
+<g class="row4">
 <line x1="556" y1="493" x2="592" y2="493" stroke="#8A94A6" stroke-width="2" marker-end="url(#arrow)"/>
 <rect x="608" y="458" width="532" height="70" rx="12" fill="#FFFFFF" stroke="#D93025" stroke-width="1.5"/>
 <rect x="608" y="458" width="7" height="70" rx="3" fill="#D93025"/>
 <text x="632" y="484" font-size="13" fill="#5B6475" font-weight="600" text-anchor="start" >Inside the zip</text>
 <text x="632" y="510" font-size="20" fill="#D93025" font-weight="600" text-anchor="start" font-family="Consolas, 'SFMono-Regular', Menlo, monospace" xml:space="preserve">invoice.pdf.html</text>
-<rect x="1022.6" y="476" width="99.39999999999999" height="32" rx="16.0" fill="#D93025"/><text x="1072.3" y="496.9" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" >Malicious</text>
+<g class="tag4"><rect x="1022.6" y="476" width="99.39999999999999" height="32" rx="16.0" fill="#D93025"/><text x="1072.3" y="496.9" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" >Malicious</text></g>
+</g>
 </svg>
