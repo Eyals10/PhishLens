@@ -54,15 +54,23 @@ function analyze(message) {
 
 /** The parts of the email the backend checks, trimmed to its limits so a huge email still gets scored. */
 function emailData(message) {
+  const files = message.getAttachments({ includeInlineImages: false }).slice(0, 100);
   return {
     sender: cut(message.getFrom(), 500),
     reply_to: cut(message.getReplyTo(), 500),
     auth_results: cut(message.getHeader('Authentication-Results'), 5000),
     html_body: cut(message.getBody(), 200000),
-    attachments: message.getAttachments({ includeInlineImages: false })
-      .slice(0, 100)
-      .map((a) => cut(a.getName(), 255)),
+    attachments: files.map((a) => cut(a.getName(), 255)),
+    // Only the first 4: the free VirusTotal key allows 4 lookups a minute, and hashing reads the whole file.
+    attachment_hashes: files.slice(0, 4).map(sha256),
   };
+}
+
+/** The file's SHA-256 as 64 hex characters: VirusTotal looks files up by it, so the file itself never leaves Gmail. */
+function sha256(attachment) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, attachment.getBytes())
+    .map((b) => ((b + 256) % 256).toString(16).padStart(2, '0'))  // Apps Script gives bytes as -128..127
+    .join('');
 }
 
 /** Trims text to a backend limit without splitting an emoji. JavaScript stores an emoji as two

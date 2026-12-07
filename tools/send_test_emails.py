@@ -111,6 +111,7 @@ def local_score(spec: dict) -> str:
         auth_results="mx.google.com; dkim=pass; spf=pass; dmarc=pass",  # Gmail-to-Gmail always passes
         html_body=spec.get("html", spec.get("text", "")),
         attachments=[a[0] for a in spec.get("attachments", [])],
+        attachment_hashes=[],  # no VirusTotal key here
     )
     result = scoring.score_email(req)
     return f"{result['verdict']} {result['score']}"

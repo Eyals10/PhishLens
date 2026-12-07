@@ -121,6 +121,8 @@ then allowing at most one typo, so real words like `telegraph.co.uk` aren't mist
 | Check | Example | Points |
 |---|---|:---:|
 | On Google's list of known phishing or malware sites | checked live with Google Safe Browsing | +45, **forces Malicious** |
+| Site flagged by 3+ antivirus engines | checked live on VirusTotal | +45, **forces Malicious** |
+| Site flagged by 1–2 antivirus engines | one engine alone is often a false alarm | +15 |
 | Link text shows a different site | text `www.chase.com`, link `secure-login.ru` | +25 |
 | Link to a lookalike domain | `https://paypa1-secure.com/login` | +25 |
 | Links to over 50 different sites | padding to hide a bad link | +25 |
@@ -137,15 +139,25 @@ Phishing sites are often added to Google's list hours later, so PhishLens checks
 **open** the email. Every link is checked: up to 500 per request (one request for almost any email),
 within a 5-second total limit.
 
+**VirusTotal and its free limit.** VirusTotal is asked about websites, not single links, so 20 links to
+one site cost one lookup. The free key allows 4 lookups a minute and 500 a day, so sites the other checks
+flagged are asked about first, answers are remembered for a day, and once VirusTotal says the limit is
+reached the rest are skipped (the other checks still score the email). Attachments get the lookups first.
+
 <br>
 
 ### 4. Attachments: is a file hiding what it is? (cap 50)
 
 | Check | Example | Points |
 |---|---|:---:|
+| File known as malware by 3+ antivirus engines | its SHA-256 hash looked up on VirusTotal | +50, **forces Malicious** |
+| File flagged by 1–2 antivirus engines | | +20 |
 | Disguised file type | `invoice.pdf.exe`, `invoice.pdf      .exe`, hidden text-flipping character | +35, **forces Malicious** |
 | File that can run code | `.exe .js .vbs .iso .lnk .html` | +30 |
 | Office file with macros | `.docm .xlsm .pptm` | +20 |
+
+The add-on computes the hash of the first 4 attachments inside Gmail and sends only the hash.
+A file VirusTotal has never seen adds nothing: unknown isn't bad.
 
 <br>
 
@@ -165,10 +177,13 @@ The card lists the **top 3 reasons**. "All findings" (folded) shows every signal
 - **Links sent to Google without private parts.** Safe Browsing gets each link without what follows
   `?` or `#` (password-reset tokens, tracking IDs). Its API key lives in Secret Manager, never in code or logs.
   If Google is slow or down, only that one check is skipped.
+- **VirusTotal gets hashes and site names only.** Attachments are never uploaded (VirusTotal shares
+  uploaded files with its paying customers), and for links only the site name is sent, never the full
+  address. Its key lives in Secret Manager too.
 - **Attacker text can't change the card.** Domains and file names quoted in reasons are escaped before display.
 - **Failure is never "Safe".** If scoring fails, the card says the email couldn't be checked.
-- **Size limits** on every field stop oversized requests. The only public URLs are `/health`
-  and the gauge image, which shows a number from 0 to 100 and nothing about the email.
+- **Size limits** on every field stop oversized requests. The only public URLs are `/health`,
+  the add-on's logo and the gauge image, which shows a number from 0 to 100 and nothing about the email.
 
 <br>
 <br>
@@ -183,7 +198,10 @@ Rule-based checks are fast and explainable, but they have honest limits:
   employer or a small local business isn't recognized.
 - **Everyday-word brands.** `zoom-photography.com` or `apple-orchard-farm.com` can be flagged as
   imitating Zoom or Apple (Suspicious).
-- **Attachments by name only.** A malicious PDF, or a password-protected zip, passes.
+- **New malware files.** Attachments are judged by name and by VirusTotal's verdict on files it has
+  already seen. A brand-new malicious PDF, or a password-protected zip, passes.
+- **Only 4 VirusTotal lookups a minute** (free key). An email linking to many sites gets only some of
+  them checked there; Safe Browsing still checks every link.
 - **The email's wording isn't read.** "Your account will be closed in 24 hours" adds no points.
 - **Some link-tracking and security services** (e.g. Outlook Safe Links, Proofpoint) aren't
   recognized yet, which can cause a small "link goes elsewhere" false alarm.
@@ -207,6 +225,7 @@ Rule-based checks are fast and explainable, but they have honest limits:
 | [Node.js](https://nodejs.org) + [clasp](https://github.com/google/clasp) | uploads the add-on code to Apps Script |
 | Python 3.12 | runs the backend and tests locally |
 | Google Safe Browsing API key (optional) | the known-phishing link check; free for non-commercial use (commercial: [Web Risk](https://cloud.google.com/web-risk)) |
+| VirusTotal API key (optional) | the antivirus checks on attachments and sites; free public key, non-commercial use only |
 
 Python packages (`backend/requirements.txt`):
 
@@ -250,14 +269,22 @@ gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregi
    gcloud secrets add-iam-policy-binding safe-browsing-key --member="serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com" --role="roles/secretmanager.secretAccessor"
    ```
 
+**VirusTotal key (optional):**
+1. Sign up at [virustotal.com](https://www.virustotal.com) and copy the key from your profile → **API Key**.
+2. In **Security → Secret Manager**, create a secret named `virustotal-key` with the key as its value.
+3. Let Cloud Run read it, the same way:
+   ```bash
+   gcloud secrets add-iam-policy-binding virustotal-key --member="serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com" --role="roles/secretmanager.secretAccessor"
+   ```
+
 **Deploy:**
 ```bash
-gcloud run deploy email-scorer-api --source . --region us-central1 --allow-unauthenticated --max-instances 2 --min-instances 1 --set-secrets SAFE_BROWSING_KEY=safe-browsing-key:latest
+gcloud run deploy email-scorer-api --source . --region us-central1 --allow-unauthenticated --max-instances 2 --min-instances 1 --set-secrets SAFE_BROWSING_KEY=safe-browsing-key:latest,VIRUSTOTAL_KEY=virustotal-key:latest
 ```
 
 - Note the service URL it prints. `--allow-unauthenticated` lets Gmail reach the server; the app
   checks every request's token itself.
-- No Safe Browsing key? Leave out `--set-secrets ...`; that one check is then skipped.
+- No Safe Browsing or VirusTotal key? Leave its part out of `--set-secrets`; that check is then skipped.
 - `--min-instances 1` keeps one server awake (no slow first load) for a few dollars a month.
   Use `0` to stay in the free tier.
 - The build draws the 21 possible gauge animations (scores 0, 5 ... 100) in advance, so it takes a little longer.
@@ -328,15 +355,17 @@ All links point to reserved `.example` domains, so they lead nowhere.
 
 ```
 backend/
-  main.py            web server: token check, rate limit, /analyze, /gauge/{score}.gif, /health
+  main.py            web server: token check, rate limit, /analyze, /gauge/{score}.gif, /logo.png, /health
   signals.py         the four groups of checks; each returns signals
   scoring.py         group caps, override, verdict, top 3 reasons
   domains.py         domain helpers: registrable domain, punycode, disguise undoing, typo distance
   brands.py          the 50 brands, lookalike and brand-name detection
   links.py           HTML link extraction and URL helpers
   safe_browsing.py   asks Google Safe Browsing about the email's links
+  virustotal.py      asks VirusTotal about attachment hashes and linked sites
   gauge.py           draws the animated gauge GIFs (the 21 possible scores, at build time)
-  tests/             108 tests
+  logo.png           the add-on's icon, served by main.py
+  tests/             124 tests
   Dockerfile         the Cloud Run container
 addon/
   Code.js            collects the email, calls the backend, builds the card
@@ -363,9 +392,6 @@ docs/                logo and the screenshots above
   "sandbox") and watch what they actually do: does the page ask for a password, does a download start,
   does a document try to run code? This judges behavior, not just names and addresses.
 - **Content signals:** urgency and threat wording ("verify within 24 hours", "account suspended").
-- **Attachment hashes on VirusTotal:** compute each attachment's SHA-256 fingerprint (a "hash") and look
-  it up on VirusTotal to see if antivirus engines already know the file as malware. Only the hash is
-  sent, never the file itself.
 
 <br>
 <br>

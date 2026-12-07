@@ -7,6 +7,10 @@ from brands import brand_in_text, lookalike_of
 from domains import decode_punycode, display_name_of, domain_of, registrable_domain
 from links import MAX_HOSTS, SHORTENERS, TRACKERS, domain_in_text, extract_links, host_of, is_ip
 from safe_browsing import known_bad, without_private_parts
+from virustotal import engine_counts, file_path, site_path
+
+# One antivirus engine alone is often a false alarm; three agreeing is treated as confirmed.
+VT_CONFIRMED = 3
 
 
 @dataclass(frozen=True)
@@ -88,8 +92,8 @@ def check_identity(sender: str, reply_to: str) -> list[Signal]:
 
 # "known_bad" is Google confirming the site, so it also forces Malicious (see the override below).
 # "too_many" equals "lookalike", the check it replaces, so padding with harmless links never lowers the score.
-_LINK_POINTS = {"known_bad": 45, "mismatch": 25, "lookalike": 25, "too_many": 25, "ip": 20, "punycode": 15,
-                "shortener": 5}
+_LINK_POINTS = {"known_bad": 45, "vt_confirmed": 45, "mismatch": 25, "lookalike": 25, "too_many": 25, "ip": 20,
+                "punycode": 15, "vt_flagged": 15, "shortener": 5}
 
 
 def check_links(html_body: str) -> list[Signal]:
@@ -97,11 +101,13 @@ def check_links(html_body: str) -> list[Signal]:
     found: dict[str, list[str]] = {}
     seen_hosts: dict[str, str | None] = {}  # host -> brand it imitates; the costly check runs once per host
     checked: dict[str, None] = {}           # unique links for Google, private parts removed (keeps order)
+    suspect: dict[str, None] = {}           # hosts another check flagged: VirusTotal asks about these first
     for href, text in extract_links(html_body):
         host = host_of(href)
         if not host:  # mailto:, javascript:, broken links
             continue
         checked[without_private_parts(href)] = None
+        findings_before = sum(map(len, found.values()))
         if host not in seen_hosts:
             if len(seen_hosts) < MAX_HOSTS:
                 seen_hosts[host] = lookalike_of(host)
@@ -122,11 +128,21 @@ def check_links(html_body: str) -> list[Signal]:
             found.setdefault("punycode", []).append(f"A link's address ({host}) uses look-alike foreign letters.")
         if reg in SHORTENERS:
             found.setdefault("shortener", []).append(f"A link uses a shortener ({host}) that hides where it leads.")
+        if sum(map(len, found.values())) > findings_before:
+            suspect[host] = None
 
     # One request to Google for all the links together.
     for url, threat in known_bad(list(checked)).items():
         found.setdefault("known_bad", []).append(f"A link goes to a site Google lists as {threat} ({host_of(url)}).")
-    return _one_per_kind("links", _LINK_POINTS, found, overrides=("known_bad",))
+
+    # VirusTotal by website, not by link (only the host is sent). Flagged sites first: the free key allows few lookups.
+    sites = {site_path(h): h for h in [*suspect, *seen_hosts]}
+    for path, engines in engine_counts(list(sites)).items():
+        if engines:
+            kind = "vt_confirmed" if engines >= VT_CONFIRMED else "vt_flagged"
+            found.setdefault(kind, []).append(
+                f"{_engines(engines)} on VirusTotal flag a linked site ({sites[path]}).")
+    return _one_per_kind("links", _LINK_POINTS, found, overrides=("known_bad", "vt_confirmed"))
 
 
 # ── Attachments: is a file hiding what it is? ─────────────────────────────────
@@ -138,12 +154,16 @@ RUNS_CODE = {"exe", "scr", "com", "bat", "cmd", "pif", "msi", "js", "jse", "vbs"
 DECOYS = {"pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "jpg", "jpeg", "png", "gif", "zip"}
 MACROS = {"docm", "xlsm", "pptm", "dotm", "xlam"}
 
-_ATTACHMENT_POINTS = {"disguised": 35, "runs_code": 30, "macro": 20}
+_ATTACHMENT_POINTS = {"vt_confirmed": 50, "disguised": 35, "runs_code": 30, "vt_flagged": 20, "macro": 20}
 
 
-def check_attachments(names: list[str]) -> list[Signal]:
-    """Judge attachments by file name: hidden real types, programs, macro files."""
+def check_attachments(names: list[str], hashes: list[str] = ()) -> list[Signal]:
+    """Judge attachments by file name (hidden real types, programs, macro files) and by hash on VirusTotal."""
     found: dict[str, list[str]] = {}
+    for engines in engine_counts([file_path(h) for h in hashes]).values():
+        if engines:
+            kind = "vt_confirmed" if engines >= VT_CONFIRMED else "vt_flagged"
+            found.setdefault(kind, []).append(f"{_engines(engines)} on VirusTotal flag an attachment as malware.")
     for name in names:
         shown = _BIDI.sub("", name).strip()  # never put the flipping characters in our own card
         # Windows drops trailing dots and spaces when saving, so "setup.exe. " lands on disk as "setup.exe".
@@ -157,10 +177,14 @@ def check_attachments(names: list[str]) -> list[Signal]:
         elif ext in MACROS:
             found.setdefault("macro", []).append(
                 f"The attachment {shown} is an Office file with macros, which can run code.")
-    return _one_per_kind("attachments", _ATTACHMENT_POINTS, found, overrides=("disguised",))
+    return _one_per_kind("attachments", _ATTACHMENT_POINTS, found, overrides=("disguised", "vt_confirmed"))
 
 
 # ── Shared ─────────────────────────────────────────────────────────────────────
+
+def _engines(n: int) -> str:
+    return f"{n} antivirus engine{'' if n == 1 else 's'}"
+
 
 def _one_per_kind(group: str, points_by_kind: dict[str, int], found: dict[str, list[str]],
                   overrides: tuple[str, ...] = ()) -> list[Signal]:

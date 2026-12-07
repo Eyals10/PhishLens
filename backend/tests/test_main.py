@@ -74,6 +74,11 @@ def test_logged_in_user_gets_a_score(logged_in):
     assert set(r.json()) == {"score", "verdict", "reasons", "signals"}
 
 
+def test_attachment_hash_must_be_a_real_hash(logged_in):
+    assert client.post("/analyze", json={"attachment_hashes": ["a" * 64]}).status_code == 200
+    assert client.post("/analyze", json={"attachment_hashes": ["../users/me"]}).status_code == 422
+
+
 def test_oversized_sender_rejected(logged_in):
     r = client.post("/analyze", json={"sender": "x" * 501})
     assert r.status_code == 422
