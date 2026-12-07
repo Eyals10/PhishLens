@@ -2,13 +2,9 @@
 Change the text here, then run from the repo root: backend/.venv/Scripts/python tools/make_visuals.py
 The motion is CSS inside each SVG (GitHub shows SVGs as images, so scripts wouldn't run). Each element's
 plain style is its still, finished look, which is what people who turn on "reduce motion" see."""
-import base64
-import io
 import math
 from pathlib import Path
 from xml.sax.saxutils import escape
-
-from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
@@ -16,6 +12,7 @@ FONT = "font-family=\"'Segoe UI', 'Helvetica Neue', Arial, sans-serif\""
 MONO = "font-family=\"Consolas, 'SFMono-Regular', Menlo, monospace\""
 GREEN, ORANGE, RED = "#1E9E4A", "#E37400", "#D93025"
 NAVY, INK, MUTED, LINE = "#14233F", "#1F2937", "#5B6475", "#D0D7DE"
+VIOLET = "#6C5CE7"
 STILL = "@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }"
 
 
@@ -60,32 +57,85 @@ ARROW_DEF = """<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWi
   orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8A94A6"/></marker>"""
 
 
-# ── Hero: the needle scores an email, again and again ─────────────────────────
+# ── Hero: a magnifying glass scans an email, finds the bad link, the needle scores it ──
+
+SCAN_LINES = (74, 120, 144, 168)  # y of the lines the glass passes as fine: header and three text lines
+LINK_Y, GLASS_LEFT, GLASS_RIGHT, GLASS_STOP = 206, 85, 255, 150
+
+
+def email_card():
+    """The email being scanned: sender, text lines, the bad link and the badge it earns."""
+    out = ['<rect x="40" y="40" width="262" height="280" rx="14" fill="#FFFFFF" stroke="#3B6FD8" '
+           'stroke-opacity="0.5" stroke-width="3"/>']
+    for i, y in enumerate(SCAN_LINES):
+        out.append(f'<rect class="ok ok{i}" x="50" y="{y - 13}" width="242" height="26" rx="6" fill="{GREEN}" '
+                   f'fill-opacity="0.14"/>')
+    out.append(f'<rect class="bad" x="50" y="{LINK_Y - 14}" width="242" height="28" rx="6" fill="{RED}" '
+               f'fill-opacity="0.14" stroke="{RED}" stroke-width="1.5"/>')
+    out.append('<circle cx="68" cy="74" r="14" fill="#9B51E0"/>')
+    out.append(text(68, 79, "S", 14, "#FFFFFF", "700", "middle"))
+    out.append(text(92, 70, "Support Team", 14, INK, "700"))
+    out.append(text(92, 87, "Your account is locked", 12, MUTED))
+    for y, w in zip(SCAN_LINES[1:], (200, 178, 150)):
+        out.append(f'<rect x="60" y="{y - 4}" width="{w}" height="9" rx="4.5" fill="#E3E8F0"/>')
+    out.append(f'<g class="shake">{text(60, LINK_Y + 5, "paypa1-secure.example", 15, "#1A73E8", "600", extra=MONO + " text-decoration=\"underline\"")}</g>')
+    out.append(f'<rect x="60" y="{LINK_Y + 26}" width="120" height="9" rx="4.5" fill="#E3E8F0"/>')
+    out.append(pill(60, 262, 150, "Malicious 85", RED, h=34, size=15, cls="badge"))
+    return "\n".join(out)
+
+
+def glass():
+    """A magnifying glass drawn around 0,0; CSS moves it over the card."""
+    return ('<g class="glass"><line x1="15" y1="15" x2="32" y2="32" stroke="#14233F" stroke-width="8" stroke-linecap="round"/>'
+            '<circle r="21" fill="#DCE8FF" fill-opacity="0.35" stroke="#14233F" stroke-width="5"/>'
+            '<path d="M-11,-8 A13,13 0 0 1 -2,-13" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/></g>')
+
 
 def hero():
-    logo = Image.open(DOCS / "logo.png").convert("RGBA").resize((200, 200), Image.LANCZOS)
-    buf = io.BytesIO()
-    logo.save(buf, "PNG", optimize=True)
-    data = base64.b64encode(buf.getvalue()).decode()
     turn = 1.8 * 85  # degrees for a score of 85
-    css = f"""
-.needle {{ transform-origin: 1010px 210px; transform: rotate({turn}deg); animation: score 6s ease-in-out infinite; }}
+    loop = 8
+    # The glass sweeps each line left to right (6% of the loop), then drops to the next (3%), then stops on the link.
+    keys, t = [f"0% {{ transform: translate({GLASS_LEFT}px,{SCAN_LINES[0]}px); opacity: 0; }}"], 4
+    for i, y in enumerate(SCAN_LINES):
+        keys.append(f"{t}% {{ transform: translate({GLASS_LEFT}px,{y}px); opacity: 1; }}")
+        keys.append(f"{t + 6}% {{ transform: translate({GLASS_RIGHT}px,{y}px); }}")
+        t += 9
+    keys.append(f"{t}% {{ transform: translate({GLASS_LEFT}px,{LINK_Y}px); }}")
+    keys.append(f"{t + 6}%, 88% {{ transform: translate({GLASS_STOP}px,{LINK_Y}px); opacity: 1; }}")
+    keys.append(f"95%, 100% {{ transform: translate({GLASS_STOP}px,{LINK_Y}px); opacity: 0; }}")
+    found = t + 6  # % of the loop when the glass lands on the link
+    css = [f"""
+.glass {{ transform: translate({GLASS_STOP}px,{LINK_Y}px); animation: scan {loop}s ease-in-out infinite; }}
+@keyframes scan {{ {' '.join(keys)} }}
+.bad {{ animation: bad {loop}s ease-out infinite; }}
+@keyframes bad {{ 0%, {found}% {{ opacity: 0; }} {found + 2}%, 88% {{ opacity: 1; }} 95%, 100% {{ opacity: 0; }} }}
+.shake {{ animation: shake {loop}s linear infinite; }}
+@keyframes shake {{ 0%, {found + 1}% {{ transform: translateX(0); }} {found + 2}% {{ transform: translateX(-4px); }}
+  {found + 3}% {{ transform: translateX(4px); }} {found + 4}% {{ transform: translateX(-3px); }}
+  {found + 5}% {{ transform: translateX(3px); }} {found + 6}%, 100% {{ transform: translateX(0); }} }}
+.badge {{ transform-box: fill-box; transform-origin: center; animation: badge {loop}s ease-out infinite; }}
+@keyframes badge {{ 0%, {found + 4}% {{ transform: scale(0); }} {found + 8}% {{ transform: scale(1.2); }}
+  {found + 10}%, 88% {{ transform: scale(1); opacity: 1; }} 95%, 100% {{ transform: scale(1); opacity: 0; }} }}
+.needle {{ transform-origin: 1010px 210px; transform: rotate({turn}deg); animation: score {loop}s ease-in-out infinite; }}
 @keyframes score {{
-  0%, 6% {{ transform: rotate(0deg); }}
-  38% {{ transform: rotate({turn + 14}deg); }}
-  46% {{ transform: rotate({turn - 6}deg); }}
-  52%, 86% {{ transform: rotate({turn}deg); }}
+  0%, {found + 2}% {{ transform: rotate(0deg); }}
+  {found + 12}% {{ transform: rotate({turn + 14}deg); }}
+  {found + 17}% {{ transform: rotate({turn - 6}deg); }}
+  {found + 21}%, 88% {{ transform: rotate({turn}deg); }}
   100% {{ transform: rotate(0deg); }}
 }}
-.number {{ animation: number 6s ease-in-out infinite; }}
-@keyframes number {{ 0%, 44% {{ opacity: 0; }} 52%, 86% {{ opacity: 1; }} 96%, 100% {{ opacity: 0; }} }}
-.glow {{ opacity: 0.9; animation: glow 6s ease-in-out infinite; }}
-@keyframes glow {{ 0%, 44% {{ opacity: 0; }} 56% {{ opacity: 1; }} 70% {{ opacity: 0.45; }} 84% {{ opacity: 1; }} 96%, 100% {{ opacity: 0; }} }}
-.float {{ animation: float 4s ease-in-out infinite; }}
-@keyframes float {{ 50% {{ transform: translateY(-9px); }} }}
-.pop {{ transform-box: fill-box; transform-origin: center; animation: pop 0.6s cubic-bezier(.3,1.6,.6,1) both; }}
-.p2 {{ animation-delay: 0.25s; }} .p3 {{ animation-delay: 0.5s; }}
-@keyframes pop {{ from {{ opacity: 0; transform: scale(0.5); }} to {{ opacity: 1; transform: scale(1); }} }}"""
+.number {{ animation: number {loop}s ease-in-out infinite; }}
+@keyframes number {{ 0%, {found + 15}% {{ opacity: 0; }} {found + 21}%, 88% {{ opacity: 1; }} 95%, 100% {{ opacity: 0; }} }}
+.glow {{ opacity: 0.9; animation: glow {loop}s ease-in-out infinite; }}
+@keyframes glow {{ 0%, {found + 15}% {{ opacity: 0; }} {found + 23}% {{ opacity: 1; }} 80% {{ opacity: 0.45; }} 88% {{ opacity: 1; }} 95%, 100% {{ opacity: 0; }} }}
+.pop {{ transform-box: fill-box; transform-origin: center; animation: pop 0.6s cubic-bezier(.3,1.6,.6,1) both; }}"""]
+    for i in range(len(SCAN_LINES)):
+        on = 10 + i * 9  # % of the loop when the glass finishes line i
+        css.append(f".ok{i} {{ animation: ok{i} {loop}s ease-out infinite; }}\n"
+                   f"@keyframes ok{i} {{ 0%, {on}% {{ opacity: 0; }} {on + 2}%, 88% {{ opacity: 1; }} 95%, 100% {{ opacity: 0; }} }}")
+    css.append(".p2 { animation-delay: 0.25s; } .p3 { animation-delay: 0.5s; }\n"
+               "@keyframes pop { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }")
+    css = "\n".join(css)
     red_x1, red_y1 = point(1010, 210, 108, 70.8)
     red_x2, red_y2 = point(1010, 210, 108, 99.2)
     body = f"""<defs>
@@ -96,16 +146,12 @@ def hero():
     <stop offset="0" stop-color="#3B6FD8" stop-opacity="0.35"/><stop offset="1" stop-color="#3B6FD8" stop-opacity="0"/>
   </radialGradient>
   <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
-  <clipPath id="disc"><circle cx="170" cy="180" r="112"/></clipPath>
 </defs>
 <rect width="1200" height="360" rx="18" fill="url(#bg)"/>
 <circle cx="170" cy="180" r="190" fill="url(#halo)"/>
 <circle cx="1010" cy="200" r="200" fill="url(#halo)"/>
-<g class="float">
-  <circle cx="170" cy="180" r="118" fill="#FFFFFF" stroke="#3B6FD8" stroke-opacity="0.5" stroke-width="4"/>
-  <g clip-path="url(#disc)"><rect x="50" y="60" width="240" height="240" fill="#FFFFFF"/>
-  <image x="80" y="90" width="180" height="180" href="data:image/png;base64,{data}"/></g>
-</g>
+{email_card()}
+{glass()}
 {text(330, 158, "PhishLens", 82, "#FFFFFF", "700")}
 {text(334, 208, "See what every email is really hiding.", 28, "#C9D6F0")}
 {text(334, 246, "Gmail add-on · explainable risk score · English + Hebrew", 18, "#8FA3C7")}
@@ -145,36 +191,42 @@ def pipeline():
               ("Attachments", "names · zips · malware", "cap 50", "#00897B"),
               ("Wording", "pressure · EN + HE", "cap 25", "#C2185B")]
     cy, loop = 260, 8
-    # The dot's trip, in % of the loop: Gmail -> add-on -> server -> checks (wait) -> score -> card.
+    arrows = ((170, 205), (405, 440), (615, 650), (875, 910), (1045, 1075))
+    stops = [(x1 + x2) / 2 for x1, x2 in arrows]
+    # The dot waits on each arrow, never on a box: (% it arrives, % it leaves). It waits longest before the checks.
+    times = ((3, 10), (18, 26), (32, 56), (62, 70), (76, 84))
+    keys = [f"0% {{ transform: translateX(0); opacity: 0; }}"]
+    for (arrive, leave), x in zip(times, stops):
+        keys.append(f"{arrive}%, {leave}% {{ transform: translateX({x - stops[0]}px); opacity: 1; }}")
+    keys.append(f"92%, 100% {{ transform: translateX({stops[-1] - stops[0]}px); opacity: 0; }}")
     css = [f"""
-.email {{ opacity: 0; animation: travel {loop}s linear infinite; }}
-@keyframes travel {{
-  0% {{ transform: translateX(0); opacity: 0; }}
-  4% {{ opacity: 1; }}
-  14% {{ transform: translateX(135px); }}
-  22% {{ transform: translateX(135px); }}
-  32% {{ transform: translateX(355px); }}
-  40% {{ transform: translateX(355px); }}
-  46% {{ transform: translateX(480px); }}
-  68% {{ transform: translateX(480px); }}
-  78% {{ transform: translateX(817px); }}
-  84% {{ transform: translateX(817px); }}
-  90% {{ transform: translateX(970px); opacity: 1; }}
-  97%, 100% {{ transform: translateX(970px); opacity: 0; }}
-}}
+.email {{ opacity: 0; animation: travel {loop}s ease-in-out infinite; }}
+.t1 {{ animation-delay: 0.06s; }} .t2 {{ animation-delay: 0.12s; }} .t3 {{ animation-delay: 0.18s; }}
+@keyframes travel {{ {' '.join(keys)} }}
 .ants {{ stroke-dasharray: 6 5; animation: ants 0.9s linear infinite; }}
 @keyframes ants {{ to {{ stroke-dashoffset: -22; }} }}
+.svc {{ opacity: 0; stroke-dasharray: 6 5; animation: ants 0.9s linear infinite, svc {loop}s ease-in-out infinite; }}
+@keyframes svc {{ 0%, 32% {{ opacity: 0; }} 36%, 54% {{ opacity: 1; }} 60%, 100% {{ opacity: 0; }} }}
 .cardneedle {{ transform-origin: 1130px {cy + 22}px; transform: rotate(108deg); animation: card {loop}s ease-in-out infinite; }}
-@keyframes card {{ 0%, 88% {{ transform: rotate(0deg); }} 92% {{ transform: rotate(124deg); }} 95%, 100% {{ transform: rotate(108deg); }} }}
-.lit {{ opacity: 0; }}"""]
+@keyframes card {{ 0%, 76% {{ transform: rotate(0deg); }} 81% {{ transform: rotate(124deg); }} 85%, 100% {{ transform: rotate(108deg); }} }}
+.lit {{ opacity: 0; }}
+.pulse {{ opacity: 0; }}"""]
+    for i, ((arrive, leave), (x1, x2)) in enumerate(zip(times, arrows)):
+        n = x2 - 2 - x1  # the arrow's length: the violet line draws itself in as the dot lands, then fades out after it
+        css.append(f".pulse{i} {{ stroke-dasharray: {n} {n}; animation: pulse{i} {loop}s ease-out infinite; }}\n"
+                   f"@keyframes pulse{i} {{ 0%, {max(arrive - 3, 0)}% {{ opacity: 0; stroke-dashoffset: {n}; }} "
+                   f"{max(arrive - 2.9, 0.1)}% {{ opacity: 1; stroke-dashoffset: {n}; }} "
+                   f"{arrive}%, {leave}% {{ opacity: 1; stroke-dashoffset: 0; }} "
+                   f"{leave + 10}%, 100% {{ opacity: 0; stroke-dashoffset: 0; }} }}")
     for i in range(len(checks)):
-        on = 46 + i * 4  # % of the loop when box i lights up, while the dot waits at the checks
+        on = 34 + i * 4  # % of the loop when box i lights up, while the dot waits on the arrow before the checks
         css.append(f".lit{i} {{ animation: lit{i} {loop}s ease-out infinite; }}\n"
                    f"@keyframes lit{i} {{ 0%, {on - 1}% {{ opacity: 0; }} {on + 1}% {{ opacity: 1; }} "
-                   f"74% {{ opacity: 1; }} 82%, 100% {{ opacity: 0; }} }}")
-    parts = [f"<defs>{ARROW_DEF}", """<radialGradient id="spark" cx="0.5" cy="0.5" r="0.5">
-  <stop offset="0" stop-color="#FFFFFF"/><stop offset="0.35" stop-color="#FFB547"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/>
-</radialGradient></defs>""",
+                   f"66% {{ opacity: 1; }} 74%, 100% {{ opacity: 0; }} }}")
+    parts = [f"<defs>{ARROW_DEF}", f"""<radialGradient id="spark" cx="0.5" cy="0.5" r="0.5">
+  <stop offset="0" stop-color="#FFFFFF"/><stop offset="0.35" stop-color="#8B7BFF"/><stop offset="1" stop-color="{VIOLET}" stop-opacity="0"/>
+</radialGradient>
+<filter id="soft" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter></defs>""",
              '<rect width="1200" height="600" rx="18" fill="#F6F8FA"/>',
              text(600, 44, "How PhishLens scores an email", 24, NAVY, "700", "middle"),
              text(600, 70, "Everything happens while the email is open, and nothing is stored.", 15, MUTED,
@@ -200,8 +252,11 @@ def pipeline():
     parts += arcs(1130, cy + 22, 36, 10)
     parts.append(needle(1130, cy + 22, 36, 10, INK, "cardneedle"))
     parts.append(text(1130, cy + 52, "+ reasons", 13, MUTED, anchor="middle"))
-    for x1, x2 in ((170, 205), (405, 440), (615, 650), (875, 910), (1045, 1075)):
+    for i, (x1, x2) in enumerate(arrows):
         parts.append(arrow(x1, cy, x2 - 2, cy))
+        parts.append(f'<g class="pulse pulse{i}" stroke="{VIOLET}" stroke-linecap="round">'
+                     f'<line x1="{x1}" y1="{cy}" x2="{x2 - 2}" y2="{cy}" stroke-width="9" stroke-opacity="0.55" filter="url(#soft)"/>'
+                     f'<line x1="{x1}" y1="{cy}" x2="{x2 - 2}" y2="{cy}" stroke-width="3.5"/></g>')
     services = [("Google Safe Browsing", "known phishing links", 560),
                 ("VirusTotal", "~70 antivirus engines", 763),
                 ("RDAP", "domain registration date", 966)]
@@ -212,10 +267,14 @@ def pipeline():
         parts.append(text(x, 516, sub, 13, MUTED, anchor="middle"))
     for sx, tx in ((560, 690), (763, 762), (966, 835)):
         parts.append(arrow(sx, 465, tx, 422, cls="ants"))
+        parts.append(f'<line class="svc" x1="{sx}" y1="465" x2="{tx}" y2="422" stroke="{VIOLET}" stroke-width="3"/>')
     parts.append(text(763, 566, "asked live, each with a time limit · VirusTotal and RDAP answers are kept for a day",
                       14, MUTED, anchor="middle"))
-    parts.append(f'<g class="email"><circle cx="160" cy="{cy}" r="22" fill="url(#spark)"/>'
-                 f'<circle cx="160" cy="{cy}" r="6" fill="#FFFFFF" stroke="#E37400" stroke-width="2.5"/></g>')
+    x0 = stops[0]
+    for k, (r, alpha) in ((3, (3, 0.25)), (2, (4, 0.4)), (1, (5, 0.6))):  # the fading tail, a moment behind the dot
+        parts.append(f'<g opacity="{alpha}"><circle class="email t{k}" cx="{x0}" cy="{cy}" r="{r}" fill="{VIOLET}"/></g>')
+    parts.append(f'<g class="email"><circle cx="{x0}" cy="{cy}" r="22" fill="url(#spark)"/>'
+                 f'<circle cx="{x0}" cy="{cy}" r="6" fill="#FFFFFF" stroke="{VIOLET}" stroke-width="2.5"/></g>')
     return svg(1200, 600, "\n".join(css), "\n".join(parts))
 
 
