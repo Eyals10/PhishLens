@@ -57,14 +57,25 @@ function analyze(message) {
 /** The parts of the email the backend checks, trimmed to its limits so a huge email still gets scored. */
 function emailData(message) {
   const files = message.getAttachments({ includeInlineImages: false }).slice(0, 100);
+  const names = files.map((a) => keepEnd(a.getName(), 255));
+  const locked = [];
+  files.forEach((a) => {
+    if (!/\.zip$/i.test(a.getName().trim()) || a.getSize() > ZIP_MAX_BYTES) return;
+    const zip = zipEntries(a.getBytes(), (bytes) => Utilities.newBlob(bytes).getDataAsString('UTF-8'));
+    if (!zip) return;  // not a readable zip: its name was still checked
+    zip.names.forEach((n) => names.push(keepEnd(a.getName() + '/' + n, 255)));
+    if (zip.locked) locked.push(keepEnd(a.getName(), 255));
+  });
   return {
     sender: cut(message.getFrom(), 500),
     subject: cut(message.getSubject(), 500),
     reply_to: cut(message.getReplyTo(), 500),
     auth_results: cut(message.getHeader('Authentication-Results'), 5000),
     html_body: cut(message.getBody(), 200000),
-    attachments: files.map((a) => cut(a.getName(), 255)),
-    // Only the first 4: the free VirusTotal key allows 4 lookups a minute, and hashing reads the whole file.
+    attachments: names.slice(0, 100),
+    locked_archives: locked,
+    // Only the first 4 attachments (not the files inside zips): the free VirusTotal key allows 4 lookups
+    // a minute, and hashing reads the whole file.
     attachment_hashes: files.slice(0, 4).map(sha256),
   };
 }
@@ -81,6 +92,45 @@ function sha256(attachment) {
  *  use on purpose to turn a "Malicious" card into "Could not check". */
 function cut(text, max) {
   return text.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
+}
+
+/** Like cut, but keeps the end: for file names, where the end (".exe") is what matters.
+ *  Cutting the start of "invoice.pdf" + 300 spaces + ".exe" would have hidden the .exe. */
+function keepEnd(text, max) {
+  return text.slice(-max).replace(/^[\uDC00-\uDFFF]/, '');
+}
+
+// ── Zip contents ──────────────────────────────────────────────────────────────
+
+const ZIP_MAX_BYTES = 25 * 1024 * 1024;  // Gmail's own attachment limit
+const ZIP_MAX_NAMES = 50;
+
+/** The names of the files inside a zip, and whether any is password-protected, or null if it isn't a zip.
+ *  Reads only the zip's table of contents (the "central directory" at its end) and unpacks nothing,
+ *  so a zip bomb can't fill memory, and names are readable even when the files are locked.
+ *  bytes: the zip's bytes (Apps Script gives -128..127). decode: turns name bytes into text. */
+function zipEntries(bytes, decode) {
+  const u8 = (i) => bytes[i] & 0xff;
+  const u16 = (i) => u8(i) | (u8(i + 1) << 8);
+  const u32 = (i) => u16(i) + u16(i + 2) * 0x10000;
+  // The table of contents' summary is the last 22 bytes, plus a comment of up to 65535 bytes after it.
+  let end = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 0xffff); i--) {
+    if (u32(i) === 0x06054b50) { end = i; break; }
+  }
+  if (end < 0) return null;
+  const names = [];
+  let locked = false;
+  let pos = u32(end + 16);  // where the table of contents starts
+  for (let n = u16(end + 10); n > 0 && names.length < ZIP_MAX_NAMES; n--) {
+    if (pos + 46 > end || u32(pos) !== 0x02014b50) break;  // damaged zip: keep what was read
+    const nameLength = u16(pos + 28);
+    if (u16(pos + 8) & 1) locked = true;  // bit 0 of the flags: this file is encrypted
+    const name = decode(bytes.slice(pos + 46, pos + 46 + nameLength));
+    if (!name.endsWith('/')) names.push(name);  // skip folder entries
+    pos += 46 + nameLength + u16(pos + 30) + u16(pos + 32);  // name + extra field + comment
+  }
+  return { names: names, locked: locked };
 }
 
 // ── The card ──────────────────────────────────────────────────────────────────

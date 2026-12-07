@@ -31,7 +31,7 @@ A Gmail add-on that checks every email you open and tells you, in plain words, w
 - **Spots brand-new sites:** a sender domain or linked site registered in the last 30 days is flagged.
 - **Reads the wording:** pressure, threats and requests for passwords or money, in English and Hebrew.
 - **Secure by design:** only allowed accounts can call the server, each user is rate-limited, and no email content is stored.
-- **Tested against bypasses:** 141 automated tests plus real phishing-style emails in Gmail.
+- **Tested against bypasses:** 144 automated tests, a check of the add-on's zip reader, plus real phishing-style emails in Gmail.
 - **Easy to read:** animated risk gauge, icons and clear advice.
 - **Fast:** gauges are drawn in advance, and every outside lookup has a time limit and a one-day memory.
 
@@ -46,7 +46,8 @@ A Gmail add-on that checks every email you open and tells you, in plain words, w
    ▼
  ADD-ON     Apps Script (addon/Code.js)
    │        Collects: sender, subject, Reply-To, auth header,
-   │                  HTML body, attachment names and hashes
+   │                  HTML body, attachment names and hashes,
+   │                  names of the files inside zips
    │
    │        HTTPS + Google ID token
    ▼
@@ -161,6 +162,12 @@ reached the rest are skipped (the other checks still score the email). Attachmen
 | Disguised file type | `invoice.pdf.exe`, `invoice.pdf      .exe`, hidden text-flipping character | +35, **forces Malicious** |
 | File that can run code | `.exe .js .vbs .iso .lnk .html` | +30 |
 | Office file with macros | `.docm .xlsm .pptm` | +20 |
+| Password-protected zip | its contents can't be scanned; real senders do this too, so alone it stays Safe | +20 |
+
+**Files inside zips are checked too.** `invoice.zip` holding `invoice.pdf.exe` is caught as a disguised
+file. The add-on reads only the zip's table of contents (its file list) and unpacks nothing, so a "zip bomb"
+can't fill memory, and the names are readable even in a password-protected zip. Up to 50 names per zip;
+zips inside zips, `.rar` and `.7z` aren't opened.
 
 The add-on computes the hash of the first 4 attachments inside Gmail and sends only the hash.
 A file VirusTotal has never seen adds nothing: unknown isn't bad.
@@ -223,7 +230,7 @@ Rule-based checks are fast and explainable, but they have honest limits:
 - **Everyday-word brands.** `zoom-photography.com` or `apple-orchard-farm.com` can be flagged as
   imitating Zoom or Apple (Suspicious).
 - **New malware files.** Attachments are judged by name and by VirusTotal's verdict on files it has
-  already seen. A brand-new malicious PDF, or a password-protected zip, passes.
+  already seen. A brand-new malicious PDF passes, and so does a program hidden in a `.rar`, `.7z` or a zip inside a zip.
 - **Only 4 VirusTotal lookups a minute** (free key). An email linking to many sites gets only some of
   them checked there; Safe Browsing still checks every link.
 - **Wording is matched by phrase lists.** A reworded threat ("we'll shut your account tomorrow") is missed.
@@ -392,13 +399,14 @@ backend/
   wording.py         English and Hebrew phishing phrases, and the email's plain text
   gauge.py           draws the animated gauge GIFs (the 21 possible scores, at build time)
   logo.png           the add-on's icon, served by main.py
-  tests/             141 tests
+  tests/             144 tests
   Dockerfile         the Cloud Run container
 addon/
   Code.js            collects the email, calls the backend, builds the card
   appsscript.json    add-on manifest: permissions, trigger, allowed URL
 tools/
   send_test_emails.py  sends the seven demo emails
+  zip_check.js         checks the add-on's zip reader on real zips (node tools/zip_check.js)
 .github/workflows/   runs the tests on every push
 docs/                logo and the screenshots above
 ```

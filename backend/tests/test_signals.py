@@ -165,6 +165,20 @@ def test_macro_office_file():
     assert [s.points for s in check_attachments(["budget.xlsm"])] == [20]
 
 
+def test_disguised_file_inside_a_zip_forces_malicious():
+    [signal] = check_attachments(["invoice.zip", "invoice.zip/invoice.pdf.exe"])
+    assert signal.override and "invoice.zip/invoice.pdf.exe" in signal.reason
+
+
+def test_program_inside_a_zip_is_flagged():
+    assert [s.points for s in check_attachments(["photos.zip", "photos.zip/setup.exe"])] == [30]
+
+
+def test_password_protected_zip_adds_points_but_stays_below_suspicious():
+    [signal] = check_attachments(["invoice.zip"], locked=["invoice.zip"])
+    assert (signal.points, signal.override) == (20, False) and "password-protected" in signal.reason
+
+
 def test_normal_attachments_are_fine():
     assert check_attachments(["report.pdf", "photo.jpg", "notes.docx", "archive.zip", "README", ""]) == []
 

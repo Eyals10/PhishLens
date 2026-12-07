@@ -172,12 +172,18 @@ RUNS_CODE = {"exe", "scr", "com", "bat", "cmd", "pif", "msi", "js", "jse", "vbs"
 DECOYS = {"pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "jpg", "jpeg", "png", "gif", "zip"}
 MACROS = {"docm", "xlsm", "pptm", "dotm", "xlam"}
 
-_ATTACHMENT_POINTS = {"vt_confirmed": 50, "disguised": 35, "runs_code": 30, "vt_flagged": 30, "macro": 20}
+_ATTACHMENT_POINTS = {"vt_confirmed": 50, "disguised": 35, "runs_code": 30, "vt_flagged": 30, "macro": 20,
+                      "locked": 20}
 
 
-def check_attachments(names: list[str], hashes: list[str] = ()) -> list[Signal]:
-    """Judge attachments by file name (hidden real types, programs, macro files) and by hash on VirusTotal."""
+def check_attachments(names: list[str], hashes: list[str] = (), locked: list[str] = ()) -> list[Signal]:
+    """Judge attachments by file name (hidden real types, programs, macro files), by hash on VirusTotal,
+    and by password-protected zips. Files inside zips arrive in names as 'archive.zip/inner.exe'."""
     found: dict[str, list[str]] = {}
+    for name in locked:
+        # Attackers lock zips so antivirus can't look inside; real senders do it too, so this alone stays Safe.
+        found.setdefault("locked", []).append(
+            f"The attachment {_BIDI.sub('', name).strip()} is password-protected, so its contents can't be scanned.")
     for engines in engine_counts([file_path(h) for h in hashes]).values():
         if engines:
             kind = "vt_confirmed" if engines >= VT_CONFIRMED else "vt_flagged"

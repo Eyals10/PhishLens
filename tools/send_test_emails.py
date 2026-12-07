@@ -114,6 +114,7 @@ def local_score(spec: dict) -> str:
         html_body=spec.get("html", spec.get("text", "")),
         attachments=[a[0] for a in spec.get("attachments", [])],
         attachment_hashes=[],  # no VirusTotal key here
+        locked_archives=[],
     )
     result = scoring.score_email(req)
     return f"{result['verdict']} {result['score']}"

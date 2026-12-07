@@ -18,3 +18,4 @@ jobs:
           cache-dependency-path: backend/requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       - run: pytest
+      - run: node ../tools/zip_check.js   # the add-on's zip reader, on zips made by Python

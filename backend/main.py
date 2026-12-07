@@ -73,6 +73,8 @@ class AnalyzeRequest(BaseModel):
     reply_to: str = Field(default="", max_length=500)
     html_body: str = Field(default="", max_length=200_000)
     attachments: list[Annotated[str, Field(max_length=255)]] = Field(default=[], max_length=100)
+    # Names of password-protected zip attachments (the files inside are listed in attachments as "x.zip/inner").
+    locked_archives: list[Annotated[str, Field(max_length=255)]] = Field(default=[], max_length=100)
     # SHA-256 of each attachment, for VirusTotal. Only real hashes pass, so nothing else reaches its URL.
     attachment_hashes: list[Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]] = Field(default=[], max_length=100)
 

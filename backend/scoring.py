@@ -37,7 +37,7 @@ def score_signals(signals: list[Signal]) -> dict:
 def score_email(req) -> dict:
     """Run every check on the email. req is the AnalyzeRequest from main.py."""
     # Attachments run before links so they get the few VirusTotal lookups first.
-    attachments = check_attachments(req.attachments, req.attachment_hashes)
+    attachments = check_attachments(req.attachments, req.attachment_hashes, req.locked_archives)
     return score_signals(check_auth(req.auth_results)
                          + check_identity(req.sender, req.reply_to)
                          + check_links(req.html_body)
