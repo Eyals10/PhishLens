@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8"
+  orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8A94A6"/></marker></defs>
+<rect width="1200" height="600" rx="18" fill="#F6F8FA"/>
+<text x="600" y="44" font-size="24" fill="#14233F" font-weight="700" text-anchor="middle" >How PhishLens scores an email</text>
+<text x="600" y="70" font-size="15" fill="#5B6475" font-weight="normal" text-anchor="middle" >Everything happens while the email is open, and nothing is stored.</text>
+<rect x="20" y="190" width="150" height="140" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<rect x="20" y="190" width="150" height="6" rx="3" fill="#D93025"/>
+<text x="95.0" y="224" font-size="18" fill="#D93025" font-weight="700" text-anchor="middle" >Gmail</text>
+<text x="95.0" y="250" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >You open</text>
+<text x="95.0" y="271" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >an email</text>
+<rect x="205" y="165" width="200" height="190" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<rect x="205" y="165" width="200" height="6" rx="3" fill="#E37400"/>
+<text x="305.0" y="199" font-size="18" fill="#E37400" font-weight="700" text-anchor="middle" >Add-on</text>
+<text x="305.0" y="225" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >Apps Script</text>
+<text x="305.0" y="246" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >sender · subject</text>
+<text x="305.0" y="267" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >links · attachments</text>
+<text x="305.0" y="288" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >zip contents</text>
+<text x="305.0" y="309" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >file hashes</text>
+<rect x="440" y="175" width="175" height="170" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<rect x="440" y="175" width="175" height="6" rx="3" fill="#14233F"/>
+<text x="527.5" y="209" font-size="18" fill="#14233F" font-weight="700" text-anchor="middle" >Server</text>
+<text x="527.5" y="235" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >Cloud Run</text>
+<text x="527.5" y="256" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >Google token</text>
+<text x="527.5" y="277" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >+ allowlist</text>
+<text x="527.5" y="298" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >30 emails / min</text>
+<rect x="650" y="110" width="225" height="52" rx="10" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<rect x="650" y="110" width="7" height="52" rx="3" fill="#5B6CFF"/>
+<text x="670" y="133" font-size="16" fill="#1F2937" font-weight="700" text-anchor="start" >Authentication</text>
+<text x="670" y="152" font-size="13" fill="#5B6475" font-weight="normal" text-anchor="start" >SPF · DKIM · DMARC</text>
+<text x="862" y="133" font-size="12" fill="#5B6CFF" font-weight="600" text-anchor="end" >cap 35</text>
+<rect x="650" y="172" width="225" height="52" rx="10" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<rect x="650" y="172" width="7" height="52" rx="3" fill="#9B51E0"/>
+<text x="670" y="195" font-size="16" fill="#1F2937" font-weight="700" text-anchor="start" >Identity</text>
+<text x="670" y="214" font-size="13" fill="#5B6475" font-weight="normal" text-anchor="start" >brand fakes · new domain</text>
+<text x="862" y="195" font-size="12" fill="#9B51E0" font-weight="600" text-anchor="end" >cap 50</text>
+<rect x="650" y="234" width="225" height="52" rx="10" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<rect x="650" y="234" width="7" height="52" rx="3" fill="#1A73E8"/>
+<text x="670" y="257" font-size="16" fill="#1F2937" font-weight="700" text-anchor="start" >Links</text>
+<text x="670" y="276" font-size="13" fill="#5B6475" font-weight="normal" text-anchor="start" >where they really go</text>
+<text x="862" y="257" font-size="12" fill="#1A73E8" font-weight="600" text-anchor="end" >cap 45</text>
+<rect x="650" y="296" width="225" height="52" rx="10" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<rect x="650" y="296" width="7" height="52" rx="3" fill="#00897B"/>
+<text x="670" y="319" font-size="16" fill="#1F2937" font-weight="700" text-anchor="start" >Attachments</text>
+<text x="670" y="338" font-size="13" fill="#5B6475" font-weight="normal" text-anchor="start" >names · zips · malware</text>
+<text x="862" y="319" font-size="12" fill="#00897B" font-weight="600" text-anchor="end" >cap 50</text>
+<rect x="650" y="358" width="225" height="52" rx="10" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<rect x="650" y="358" width="7" height="52" rx="3" fill="#C2185B"/>
+<text x="670" y="381" font-size="16" fill="#1F2937" font-weight="700" text-anchor="start" >Wording</text>
+<text x="670" y="400" font-size="13" fill="#5B6475" font-weight="normal" text-anchor="start" >pressure · EN + HE</text>
+<text x="862" y="381" font-size="12" fill="#C2185B" font-weight="600" text-anchor="end" >cap 25</text>
+<rect x="910" y="190" width="135" height="140" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<rect x="910" y="190" width="135" height="6" rx="3" fill="#14233F"/>
+<text x="977.5" y="224" font-size="18" fill="#14233F" font-weight="700" text-anchor="middle" >Score</text>
+<text x="977.5" y="250" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >group caps</text>
+<text x="977.5" y="271" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >+ overrides</text>
+<text x="977.5" y="292" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >= 0 to 100</text>
+<rect x="1075" y="190" width="110" height="140" rx="12" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.5"/>
+<rect x="1075" y="190" width="110" height="6" rx="3" fill="#1E9E4A"/>
+<text x="1130" y="224" font-size="18" fill="#1E9E4A" font-weight="700" text-anchor="middle" >Card</text>
+<path d="M1094.0,281.1 A36,36 0 0 1 1108.1,253.4" fill="none" stroke="#1E9E4A" stroke-width="10"/>
+<path d="M1109.6,252.4 A36,36 0 0 1 1150.4,252.4" fill="none" stroke="#E37400" stroke-width="10"/>
+<path d="M1151.9,253.4 A36,36 0 0 1 1166.0,281.1" fill="none" stroke="#D93025" stroke-width="10"/>
+<line x1="1130" y1="282" x2="1138.7" y2="255.3" stroke="#1F2937" stroke-width="3" stroke-linecap="round"/>
+<circle cx="1130" cy="282" r="5" fill="#1F2937"/>
+<text x="1130" y="312" font-size="13" fill="#5B6475" font-weight="normal" text-anchor="middle" >+ reasons</text>
+<line x1="170" y1="260" x2="203" y2="260" stroke="#8A94A6" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="405" y1="260" x2="438" y2="260" stroke="#8A94A6" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="615" y1="260" x2="648" y2="260" stroke="#8A94A6" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="875" y1="260" x2="908" y2="260" stroke="#8A94A6" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="1045" y1="260" x2="1073" y2="260" stroke="#8A94A6" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="763" y="566" font-size="14" fill="#5B6475" font-weight="normal" text-anchor="middle" >asked live, each with a time limit · VirusTotal and RDAP answers are kept for a day</text>
+<rect x="465" y="465" width="190" height="70" rx="12" fill="#EEF3FF" stroke="#B8C7F0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="560" y="494" font-size="16" fill="#14233F" font-weight="700" text-anchor="middle" >Google Safe Browsing</text>
+<text x="560" y="516" font-size="13" fill="#5B6475" font-weight="normal" text-anchor="middle" >known phishing links</text>
+<rect x="668" y="465" width="190" height="70" rx="12" fill="#EEF3FF" stroke="#B8C7F0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="763" y="494" font-size="16" fill="#14233F" font-weight="700" text-anchor="middle" >VirusTotal</text>
+<text x="763" y="516" font-size="13" fill="#5B6475" font-weight="normal" text-anchor="middle" >~70 antivirus engines</text>
+<rect x="871" y="465" width="190" height="70" rx="12" fill="#EEF3FF" stroke="#B8C7F0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="966" y="494" font-size="16" fill="#14233F" font-weight="700" text-anchor="middle" >RDAP</text>
+<text x="966" y="516" font-size="13" fill="#5B6475" font-weight="normal" text-anchor="middle" >domain registration date</text>
+<line x1="560" y1="465" x2="690" y2="422" stroke="#8A94A6" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<line x1="763" y1="465" x2="762" y2="422" stroke="#8A94A6" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<line x1="966" y1="465" x2="835" y2="422" stroke="#8A94A6" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+</svg>

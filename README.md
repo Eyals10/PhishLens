@@ -1,10 +1,6 @@
 <p align="center">
-  <img src="docs/logo.png" width="140" alt="PhishLens logo: a fishing hook catching an email, seen through a magnifying glass">
+  <img src="docs/hero.svg" width="100%" alt="PhishLens: see what every email is really hiding. A Gmail add-on that gives every email an explainable risk score: Safe 0–29, Suspicious 30–69, Malicious 70–100.">
 </p>
-
-<h1 align="center">PhishLens</h1>
-
-<p align="center"><b>See what every email is really hiding.</b></p>
 
 <p align="center">
   <a href="https://github.com/Eyals10/PhishLens/actions/workflows/tests.yml"><img src="https://github.com/Eyals10/PhishLens/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
@@ -58,35 +54,20 @@ A Gmail add-on that checks every email you open and tells you, in plain words, w
 - **Secure by design:** only allowed accounts can call the server, each user is rate-limited, and no email content is stored.
 - **Tested against bypasses:** 144 automated tests, a check of the add-on's zip reader, plus real phishing-style emails in Gmail.
 - **Easy to read:** animated risk gauge, icons and clear advice.
-- **Fast:** gauges are drawn in advance, and every outside lookup has a time limit and a one-day memory.
+- **Fast:** gauges are drawn in advance, every outside lookup has a time limit, and VirusTotal and
+  domain-age answers are kept for a day.
 
 <br>
 <br>
 
 ## How it works
 
-```
- GMAIL      You open an email
-   │
-   ▼
- ADD-ON     Apps Script (addon/Code.js)
-   │        Collects: sender, subject, Reply-To, auth header,
-   │                  HTML body, attachment names and hashes,
-   │                  names of the files inside zips
-   │
-   │        HTTPS + Google ID token
-   ▼
- BACKEND    Python + FastAPI on Cloud Run (backend/)
-   │        1. Verify token    only this add-on may call it
-   │           Rate limit      at most 30 emails a minute per user
-   │        2. Run checks      auth · identity · links · attachments · wording
-   │                           also asks Google Safe Browsing, VirusTotal and RDAP (domain age)
-   │        3. Score           group caps → total → verdict → top 3 reasons
-   │
-   │        JSON: score, verdict, reasons
-   ▼
- CARD       Animated gauge · verdict · why we flagged it · what to do
-```
+<p align="center">
+  <img src="docs/pipeline.svg" width="100%" alt="Gmail, then the add-on collects the email, then the server checks the Google token and allowlist, runs five checks (authentication, identity, links, attachments, wording) helped by Google Safe Browsing, VirusTotal and RDAP, scores it 0 to 100 and returns a card with a gauge and reasons.">
+</p>
+
+The add-on (Apps Script, `addon/Code.js`) sends the email's parts over HTTPS with a Google ID token.
+The server (Python + FastAPI on Cloud Run, `backend/`) answers with the score, the verdict and the reasons.
 
 The core idea is a **signal**: one small, explainable finding.
 
@@ -116,6 +97,10 @@ everything else, and a clean sender can't hide a dangerous attachment.
 <br>
 
 ## What it checks
+
+<p align="center">
+  <img src="docs/tricks.svg" width="100%" alt="What you see versus what PhishLens sees: link text www.paypal.com really goes to paypa1-secure.example; sender PayPal Security is really x123@gmail.com; apple.com with a Cyrillic a is really xn--pple-43d.com; attachment invoice.pdf is really invoice.pdf followed by spaces and .exe; invoice.zip contains invoice.pdf.html.">
+</p>
 
 ### 1. Authentication: is the sender who it claims to be? (cap 35)
 
@@ -432,6 +417,7 @@ addon/
 tools/
   send_test_emails.py  sends the seven demo emails
   zip_check.js         checks the add-on's zip reader on real zips (node tools/zip_check.js)
+  make_visuals.py      draws the README pictures in docs/ (hero, pipeline, tricks)
 .github/workflows/   runs the tests on every push
 docs/                logo and the screenshots above
 ```
