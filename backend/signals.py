@@ -10,6 +10,7 @@ from safe_browsing import known_bad, without_private_parts
 from virustotal import engine_counts, file_path, site_path
 
 # One antivirus engine alone is often a false alarm; three agreeing is treated as confirmed.
+# Fewer still adds 30 points (the Suspicious line), so a flagged site or file never shows "Looks safe".
 VT_CONFIRMED = 3
 
 
@@ -93,7 +94,7 @@ def check_identity(sender: str, reply_to: str) -> list[Signal]:
 # "known_bad" is Google confirming the site, so it also forces Malicious (see the override below).
 # "too_many" equals "lookalike", the check it replaces, so padding with harmless links never lowers the score.
 _LINK_POINTS = {"known_bad": 45, "vt_confirmed": 45, "mismatch": 25, "lookalike": 25, "too_many": 25, "ip": 20,
-                "punycode": 15, "vt_flagged": 15, "shortener": 5}
+                "vt_flagged": 30, "punycode": 15, "shortener": 5}
 
 
 def check_links(html_body: str) -> list[Signal]:
@@ -154,7 +155,7 @@ RUNS_CODE = {"exe", "scr", "com", "bat", "cmd", "pif", "msi", "js", "jse", "vbs"
 DECOYS = {"pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "jpg", "jpeg", "png", "gif", "zip"}
 MACROS = {"docm", "xlsm", "pptm", "dotm", "xlam"}
 
-_ATTACHMENT_POINTS = {"vt_confirmed": 50, "disguised": 35, "runs_code": 30, "vt_flagged": 20, "macro": 20}
+_ATTACHMENT_POINTS = {"vt_confirmed": 50, "disguised": 35, "runs_code": 30, "vt_flagged": 30, "macro": 20}
 
 
 def check_attachments(names: list[str], hashes: list[str] = ()) -> list[Signal]:

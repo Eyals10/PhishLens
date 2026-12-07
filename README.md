@@ -122,7 +122,7 @@ then allowing at most one typo, so real words like `telegraph.co.uk` aren't mist
 |---|---|:---:|
 | On Google's list of known phishing or malware sites | checked live with Google Safe Browsing | +45, **forces Malicious** |
 | Site flagged by 3+ antivirus engines | checked live on VirusTotal | +45, **forces Malicious** |
-| Site flagged by 1–2 antivirus engines | one engine alone is often a false alarm | +15 |
+| Site flagged by 1–2 antivirus engines | often a false alarm, so not Malicious, but never "Looks safe" | +30 |
 | Link text shows a different site | text `www.chase.com`, link `secure-login.ru` | +25 |
 | Link to a lookalike domain | `https://paypa1-secure.com/login` | +25 |
 | Links to over 50 different sites | padding to hide a bad link | +25 |
@@ -151,7 +151,7 @@ reached the rest are skipped (the other checks still score the email). Attachmen
 | Check | Example | Points |
 |---|---|:---:|
 | File known as malware by 3+ antivirus engines | its SHA-256 hash looked up on VirusTotal | +50, **forces Malicious** |
-| File flagged by 1–2 antivirus engines | | +20 |
+| File flagged by 1–2 antivirus engines | at least Suspicious | +30 |
 | Disguised file type | `invoice.pdf.exe`, `invoice.pdf      .exe`, hidden text-flipping character | +35, **forces Malicious** |
 | File that can run code | `.exe .js .vbs .iso .lnk .html` | +30 |
 | Office file with macros | `.docm .xlsm .pptm` | +20 |
@@ -314,8 +314,9 @@ cd ../addon
 1. `clasp open-script`, select `logTokenAudience` and click **Run**. It prints the add-on's token audience.
 2. Give it to the backend, with the Gmail address allowed to use it:
    ```bash
-   gcloud run services update email-scorer-api --region us-central1 --update-env-vars TOKEN_AUDIENCE=PRINTED_VALUE,ALLOWED_EMAILS=you@gmail.com
+   gcloud run services update email-scorer-api --region us-central1 --update-env-vars "TOKEN_AUDIENCE=PRINTED_VALUE,ALLOWED_EMAILS=you@gmail.com"
    ```
+   Keep the quotes: without them PowerShell drops the `@` and every email gets 403.
    For several addresses, separate them with commas and tell gcloud to split its own list on `;` instead:
    `--update-env-vars "^;^TOKEN_AUDIENCE=PRINTED_VALUE;ALLOWED_EMAILS=a@gmail.com,b@gmail.com"`.
    The server refuses everyone (503) until both are set, and any account not on the list gets 403.
@@ -365,7 +366,7 @@ backend/
   virustotal.py      asks VirusTotal about attachment hashes and linked sites
   gauge.py           draws the animated gauge GIFs (the 21 possible scores, at build time)
   logo.png           the add-on's icon, served by main.py
-  tests/             124 tests
+  tests/             125 tests
   Dockerfile         the Cloud Run container
 addon/
   Code.js            collects the email, calls the backend, builds the card

@@ -2,6 +2,7 @@ import pytest
 import requests
 
 import virustotal
+from scoring import score_signals
 from signals import check_attachments, check_links
 
 BAD_FILE = "a" * 64
@@ -50,10 +51,17 @@ def test_confirmed_attachment_forces_malicious(vt):
     assert signal.override and "12 antivirus engines" in signal.reason
 
 
-def test_one_engine_only_adds_points(vt):
+def test_one_engine_makes_it_suspicious_not_malicious(vt):
     vt["known"][f"files/{BAD_FILE}"] = 1
     [signal] = check_attachments(["invoice.pdf"], [BAD_FILE])
-    assert (signal.points, signal.override) == (20, False) and "1 antivirus engine " in signal.reason
+    assert (signal.points, signal.override) == (30, False) and "1 antivirus engine " in signal.reason
+    assert score_signals([signal])["verdict"] == "Suspicious"
+
+
+def test_two_engines_on_a_site_make_it_suspicious(vt):
+    vt["known"]["domains/freemoney.example"] = 2
+    result = score_signals(check_links('<a href="https://freemoney.example/payroll/verify">x</a>'))
+    assert (result["score"], result["verdict"]) == (30, "Suspicious")
 
 
 def test_unknown_file_is_not_bad(vt):
